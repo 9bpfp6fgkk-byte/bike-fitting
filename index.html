@@ -6,7 +6,9 @@
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Bikefit"><meta name="theme-color" content="#7fd3c4">
 <link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="stylesheet" href="app.css"></head><body>
+<link rel="stylesheet" href="app.css"></head><body class="locked">
+<div id="lock" data-h="42fc252c512b102c"><form id="lockf"><img src="icon-180.png" alt="" width="88" height="88"><h1>Bikefit</h1><label for="lockp">Passwort</label><input id="lockp" type="password" autocomplete="current-password" autocapitalize="none" required><p id="locke" class="bad" role="alert" hidden>Das Passwort stimmt nicht.</p><button class="main">Öffnen</button><p class="note">Nur einmal auf diesem Gerät nötig.</p></form></div>
+<script>try{if(localStorage.getItem("bikefit-frei")===document.getElementById("lock").dataset.h)document.body.classList.remove("locked")}catch(e){}</script>
 <div id="oldios" hidden>Die App konnte nicht starten. Schließ sie ganz und öffne sie noch einmal. Hilft das nicht, ist die iOS-Version zu alt: nötig ist iOS 14.5 oder neuer.</div>
 <claude-header class="top"><span class="brand"><img src="icon-180.png" alt="" width="34" height="34"><b>Bikefit</b><svg id="cherry" viewBox="0 0 24 24" aria-hidden="true"></svg></span>
 <nav id="tabs" role="tablist" aria-label="Bereiche">

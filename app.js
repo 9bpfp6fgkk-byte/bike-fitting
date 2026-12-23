@@ -5,6 +5,7 @@ import { scene, setupArt, wave, moveArt, figureArt, cherry } from './draw.js';
 import { initVideo } from './video.js';
 import { initScan } from './scan.js';
 import * as O from './offline.js';
+import { initLock } from './lock.js';
 const $ = i => document.getElementById(i), esc = t => String(t).replace(/[&<>"']/g, c => `&#${c.charCodeAt()};`), r0 = v => Math.round(v), sg = v => (v > 0 ? '+' : v < 0 ? '−' : '±') + Math.abs(r0(v));
 const de = v => String(Math.round(v * 10) / 10).replace('.', ',').replace('-', '−');
 
@@ -193,6 +194,7 @@ $('moves').innerHTML = [['front', 'Gerade stehen, Arme locker'], ['tee', 'Arme w
 function boot() { if (!S.setup) choose(model(), S.size); if (!all().some(m => m.model === S.model)) { const m = MODELS.find(x => x.cat === S.cat); choose(m, best(m)[0].f.size); } selects(); buildSliders(); video.history(); const at = S.at; let v = 'body'; try { v = sessionStorage.getItem('bikefit-view') || v; } catch { } show(v); // Start immer bei Körper, nach einem Neuladen am selben Ort
   S.at = at; }
 setupArt($('setupart')); boot();
+let free; const opened = new Promise(r => { free = r; }); initLock(() => { show(S.view); free(); });
 const ro = new ResizeObserver(() => S.view === 'fit' && !raf && paint()); ro.observe($('bike'));
 window.bikefitOk = true; $('oldios').hidden = true;
 
@@ -212,5 +214,5 @@ if (document.querySelector('link[rel=manifest]') && 'serviceWorker' in navigator
   const had = !!navigator.serviceWorker.controller; let used = false; addEventListener('pointerdown', () => { used = true; }, { once: true });
   navigator.serviceWorker.addEventListener('controllerchange', () => { if (!had) return; if (used) $('fresh').hidden = false; else location.reload(); }); // unbenutzt: gleich neue Version zeigen
   $('freshb').onclick = () => location.reload();
-  navigator.serviceWorker.register('sw.js').then(() => navigator.serviceWorker.ready).then(() => { navigator.storage?.persist?.().catch(() => { }); setTimeout(offline, 1500); }).catch(() => { });
+  navigator.serviceWorker.register('sw.js').then(() => navigator.serviceWorker.ready).then(() => { navigator.storage?.persist?.().catch(() => { }); opened.then(() => setTimeout(offline, 1500)); }).catch(() => { });
 }

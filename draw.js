@@ -14,18 +14,19 @@ const limb = (a, b, ra, rb, c) => { const d = Math.hypot(b.x - a.x, b.y - a.y) |
   return `<path d="${P({ x: a.x + x * ra, y: a.y + y * ra }, { x: b.x + x * rb, y: b.y + y * rb })}A${rb} ${rb} 0 0 1 ${n(b.x - x * rb)} ${n(-b.y + y * rb)}L${n(a.x - x * ra)} ${n(-a.y + y * ra)}A${ra} ${ra} 0 0 1 ${n(a.x + x * ra)} ${n(-a.y - y * ra)}Z" fill="${c}"/>`; };
 function rider(q, o) { // ruhig gehalten: die Messpunkte sollen im Vordergrund stehen
   const f = foot(q.pedal, q.knee), f2 = foot(q.pedal2, q.knee2), h = q.hip, s = q.shoulder;
-  const ta = Math.atan2(s.y - h.y, s.x - h.x), ha = ta * .55 + rad(34), head = { x: s.x + 215 * Math.cos(ha), y: s.y + 215 * Math.sin(ha) };
+  const ta = Math.atan2(s.y - h.y, s.x - h.x), ha = ta * .5 + rad(38), head = { x: s.x + 184 * Math.cos(ha), y: s.y + 184 * Math.sin(ha) };
   const hip = { x: h.x, y: h.y + 34 };
   if (o.ghost) return ST(P(f.ball, f.an, q.knee, h, s, q.elbow, q.hand), 14, 'var(--frame)', 'stroke-dasharray="4 34" opacity=".75"') + `<circle cx="${n(head.x)}" cy="${n(-head.y)}" r="96" fill="none" stroke="var(--frame)" stroke-width="12" stroke-dasharray="4 32" opacity=".75"/>`;
   const shoe = (g, c) => { const a = Math.atan2(g.toe.y - g.heel.y, g.toe.x - g.heel.x), l = Math.hypot(g.toe.x - g.heel.x, g.toe.y - g.heel.y), p = (x, y) => [g.heel.x + x * Math.cos(a) - y * Math.sin(a), -(g.heel.y + x * Math.sin(a) + y * Math.cos(a))]; return `<path d="${soft([p(-22, -16), p(l * .5, -18), p(l + 18, -20), p(l + 34, -4), p(l + 6, 22), p(l * .62, 36), p(56, 66), p(4, 62), p(-20, 24)])}" fill="${c}"/>`; };
   const leg = (k, g, c, sh, pants) => limb(k, at(k, g.an, .34), 45, 48, c) + limb(at(k, g.an, .34), g.an, 48, 27, c) + limb(hip, k, 72, 46, c) + limb(hip, at(hip, k, .56), 74, 60, pants) + shoe(g, sh);
   const L = Math.hypot(s.x - h.x, s.y - h.y), t = (a, b) => [h.x + Math.cos(ta) * L * a - Math.sin(ta) * b, -(h.y + Math.sin(ta) * L * a + Math.cos(ta) * b)]; // a = entlang des Rückens, b = nach hinten
-  const torso = soft([t(-.12, 20), t(-.04, 84), t(.2, 108), t(.5, 118), t(.8, 104), t(1.02, 62), t(1.1, 8), t(1.04, -46), t(.86, -72), t(.55, -64), t(.25, -52), t(0, -50), t(-.12, -30)]);
+  const torso = soft([t(-.12, 20), t(-.04, 84), t(.2, 108), t(.5, 118), t(.78, 108), t(.98, 84), t(1.1, 40), t(1.12, -10), t(1.03, -52), t(.86, -72), t(.55, -64), t(.25, -52), t(0, -50), t(-.12, -30)]);
   const hr = 'var(--frame)', J = 'var(--skin2)', K = 'var(--skin)', mid = at(s, q.elbow, .55), turn = n(26 - ta * 26);
+  const nb = t(.98, 26), sk = { x: head.x - 24, y: head.y - 30 }, neck = limb({ x: nb[0], y: -nb[1] }, sk, 60, 47, K); // Hals wächst aus dem oberen Rücken, nicht aus dem Schultergelenk
   const face = `<g transform="translate(${n(head.x)} ${n(-head.y)}) rotate(${turn})">` + (o.w ? `<path d="M-66 -44C-122 -40 -146 18 -128 84C-118 60 -96 34 -62 14Z" fill="${hr}"/>` : '') + `<path d="M-70 -20C-70 -118 74 -118 76 -26C76 -14 90 4 88 12C86 20 76 18 75 24C73 62 52 92 22 94C-30 96 -70 50 -70 -20Z" fill="${K}"/>`
     + `<path d="M72 -46C70 -122 -78 -128 -80 -18C-80 10 -70 34 -56 46C-46 30 -42 18 -40 2C-20 4 -16 -22 -14 -40C14 -46 46 -48 72 -46Z" fill="${hr}"/></g>`;
   return { back: leg(q.knee2, f2, 'var(--skin2)', 'var(--frame2)', 'var(--ground)'),
-    front: limb(s, at(s, head, .7), 50, 38, K) + `<path d="${torso}" fill="${J}"/>` + face + leg(q.knee, f, K, 'var(--frame)', 'var(--frame2)')
+    front: neck + `<path d="${torso}" fill="${J}"/>` + face + leg(q.knee, f, K, 'var(--frame)', 'var(--frame2)')
       + limb(q.elbow, q.hand, 31, 20, K) + limb(s, q.elbow, 42, 31, K) + limb(s, mid, 45, 38, J) + `<circle cx="${n(q.hand.x)}" cy="${n(-q.hand.y)}" r="27" fill="${K}"/>`, f };
 }
 // Kirsche als kleines Markenzeichen, s = Höhe
