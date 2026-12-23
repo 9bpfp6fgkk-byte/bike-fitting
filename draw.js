@@ -17,25 +17,71 @@ function rider(q, o) {
   const leg = (k, g, c, sh) => ST(P(hip, k), 128, c) + ST(P(k, g.an), 92, c) + ST(P(g.heel, g.toe), 46, sh);
   return { back: leg(q.knee2, f2, 'var(--skin2)', 'var(--frame2)'),
     front: `<path d="M${n(hip.x)} ${n(-hip.y)}Q${n(at(hip, s, .5).x - 62 * Math.sin(ta))} ${n(-at(hip, s, .5).y - 62 * Math.cos(ta))} ${n(s.x)} ${n(-s.y)}" fill="none" stroke="var(--skin)" stroke-width="172" stroke-linecap="round"/>` + ST(P(s, at(s, head, .75)), 88, 'var(--skin)')
-      + `<ellipse cx="${n(head.x)}" cy="${n(-head.y)}" rx="98" ry="116" fill="var(--skin)" transform="rotate(${n(20 - ta * 20)} ${n(head.x)} ${n(-head.y)})"/><path d="M${n(head.x - 118)} ${n(-head.y - 4)}a118 120 0 0 1 236 -18q-116 -14 -236 18z" fill="var(--frame)" transform="rotate(${n(8 - ta * 16)} ${n(head.x)} ${n(-head.y)})"/>`
+      + `<ellipse cx="${n(head.x)}" cy="${n(-head.y)}" rx="90" ry="112" fill="var(--skin)" transform="rotate(${n(20 - ta * 20)} ${n(head.x)} ${n(-head.y)})"/>`
       + leg(q.knee, f, 'var(--skin)', 'var(--frame)') + ST(P(s, q.elbow), 78, 'var(--skin)') + ST(P(q.elbow, q.hand), 62, 'var(--skin)'), f };
 }
-export function bike(f, s, q) {
-  const c = CATS[f.cat], K = 'var(--frame)', R = c.wheel, b = q.bar, ax = { x: Math.cos(rad(f.hta)), y: -Math.sin(rad(f.hta)) }, top = { x: f.reach, y: f.stack };
-  const hb = { x: top.x + ax.x * (f.ht || 110), y: top.y + ax.y * (f.ht || 110) }, bb = { x: 0, y: 0 };
-  const seat = { x: q.hip.x + s.off * .6, y: q.hip.y - 55 }, L = Math.hypot(seat.x, seat.y), st = at(bb, seat, Math.min(.92, f.st / L)), tt = at(top, hb, .22), dt = at(top, hb, .82), mtb = !c.drop;
-  const wheel = w => `<circle cx="${n(w.x)}" cy="${n(-w.y)}" r="${R - (mtb ? 28 : f.cat === 'gravel' ? 21 : 14)}" fill="none" stroke="${K}" stroke-width="${mtb ? 56 : f.cat === 'gravel' ? 42 : 28}"/><circle cx="${n(w.x)}" cy="${n(-w.y)}" r="22" fill="${K}"/>` + [0, 30, 60, 90, 120, 150].map(a => ST(P({ x: w.x - (R - 40) * Math.cos(rad(a)), y: w.y - (R - 40) * Math.sin(rad(a)) }, { x: w.x + (R - 40) * Math.cos(rad(a)), y: w.y + (R - 40) * Math.sin(rad(a)) }), 3, K, 'opacity=".4"')).join('');
-  let g = wheel(q.rear) + wheel(q.front) + ST(P(q.rear, bb, st, q.rear), 24, K) + ST(P(st, tt), 32, K) + ST(P(bb, dt), 46, K) + ST(P(bb, st), 36, K) + ST(P(top, hb), 50, K) + ST(P(st, seat), 24, K);
-  const crown = { x: hb.x + ax.x * 14, y: hb.y + ax.y * 14 };
-  g += mtb ? ST(P(crown, at(crown, q.front, .45)), 30, K) + ST(P(at(crown, q.front, .4), q.front), 48, K) : ST(P(crown, at(crown, q.front, .6), q.front), 30, K);
-  g += ST(P({ x: q.hip.x - 105, y: q.hip.y - 14 }, { x: q.hip.x - 10, y: q.hip.y - 24 }, { x: q.hip.x + 150, y: q.hip.y - 24 }), 30, K);
-  g += ST(P(top, { x: b.sx, y: b.sy }), 44, K) + ST(P({ x: b.sx, y: b.sy }, { x: b.x, y: b.y }), 34, K);
-  if (c.drop) { const r = s.barReach, d = s.barDrop, x = b.x, y = -b.y;
-    g += ST(`M${n(x)} ${n(y)}H${n(x + r * .55)}Q${n(x + r + 6)} ${n(y)} ${n(x + r + 4)} ${n(y + d * .42)}Q${n(x + r)} ${n(y + d)} ${n(x + r * .3)} ${n(y + d)}H${n(x - 45)}`, 26, K) + ST(`M${n(x + r * .55)} ${n(y - 6)}L${n(x + r + 24)} ${n(y - 34)}`, 34, K); }
-  else g += ST(P({ x: b.x, y: b.y }, { x: b.gx, y: b.gy }), 36, K) + `<circle cx="${n(b.gx)}" cy="${n(-b.gy)}" r="26" fill="${K}"/>`;
-  return g;
+// Kirsche als kleines Markenzeichen, s = Höhe
+export function cherry(x, y, s, stem = 'var(--frame)', leaf = 'var(--ok)', rim = 'none') {
+  return `<g transform="translate(${n(x - s / 2)} ${n(y - s / 2)}) scale(${n(s) / 24})" aria-hidden="true"><path d="M7 16C8 10 11 5 16 2.500C16 8 17 12 18 15" fill="none" stroke="${stem}" stroke-width="1.800" stroke-linecap="round"/><path d="M15.500 3C11 .5 6.500 1.500 4.500 5C9 6.500 13 5.800 15.500 3Z" fill="${leaf}"/><circle cx="6.500" cy="18" r="5" fill="var(--red)" stroke="${rim}" stroke-width="1"/><circle cx="17.500" cy="17.500" r="5" fill="var(--red)" stroke="${rim}" stroke-width="1"/></g>`;
 }
-const crank = q => ST(P(q.pedal2, q.pedal), 26, 'var(--frame)') + `<circle r="82" fill="none" stroke="var(--frame)" stroke-width="14"/>` + ST(P({ x: q.pedal.x - 48, y: q.pedal.y }, { x: q.pedal.x + 48, y: q.pedal.y }), 20, 'var(--frame)');
+const tube = (a, b, wa, wb, c) => { const d = Math.hypot(b.x - a.x, b.y - a.y) || 1, u = { x: -(b.y - a.y) / d, y: (b.x - a.x) / d }, q = (p, w) => ({ x: p.x + u.x * w, y: p.y + u.y * w }), j = 8; // konisches Rohr
+  return `<path d="${P(q(a, wa / 2 - j / 2), q(b, wb / 2 - j / 2), q(b, j / 2 - wb / 2), q(a, j / 2 - wa / 2))}Z" fill="${c}" stroke="${c}" stroke-width="${j}" stroke-linejoin="round"/>`; };
+export function bike(f, s, q) {
+  const c = CATS[f.cat], K = 'var(--frame)', G = 'var(--frame2)', R = c.wheel, b = q.bar, ax = { x: Math.cos(rad(f.hta)), y: -Math.sin(rad(f.hta)) }, top = { x: f.reach, y: f.stack }, mtb = !c.drop, full = mtb && /Fully|Trail/.test(f.sub || '');
+  const hb = { x: top.x + ax.x * (f.ht || 110), y: top.y + ax.y * (f.ht || 110) }, bb = { x: 0, y: 0 };
+  const seat = { x: q.hip.x + s.off * .6, y: q.hip.y - 50 }, L = Math.hypot(seat.x, seat.y), st = at(bb, seat, Math.min(.92, f.st / L)), tt = at(top, hb, .2), dt = at(top, hb, .8);
+  const tw = mtb ? 54 : f.cat === 'gravel' ? 42 : 28, rim = mtb ? 24 : f.cat === 'gravel' ? 34 : 50, ri = R - tw - rim;
+  const ring = (w, r, sw, col, x = '') => `<circle cx="${n(w.x)}" cy="${n(-w.y)}" r="${n(r)}" fill="none" stroke="${col}" stroke-width="${sw}" ${x}/>`;
+  const wheel = w => [0, 1, 2, 3, 4, 5, 6, 7, 8].map(i => { const a = rad(i * 40), h = rad(i * 40 + 62), g = rad(i * 40 - 62), e = { x: w.x + ri * Math.cos(a), y: w.y + ri * Math.sin(a) }; return ST(P({ x: w.x + 20 * Math.cos(h), y: w.y + 20 * Math.sin(h) }, e, { x: w.x + 20 * Math.cos(g), y: w.y + 20 * Math.sin(g) }), 3, K, 'opacity=".45"'); }).join('')
+    + ring(w, ri + rim / 2, rim + 2, G) + ring(w, R - tw / 2, tw, K) + (mtb ? ring(w, R - 2, 10, K, 'stroke-dasharray="17 13"') : '') + ring(w, 74, 9, G) + `<circle cx="${n(w.x)}" cy="${n(-w.y)}" r="24" fill="${K}"/>`;
+  const cas = mtb || f.cat === 'gravel' ? 74 : 56, cr = mtb ? 66 : f.cat === 'gravel' ? 82 : 98, join = at(bb, st, full ? .62 : .74), pv = full ? { x: 6, y: 62 } : bb; // tief angesetzte Sitzstreben, Drehpunkt bei Fullys
+  let g = wheel(q.rear) + wheel(q.front) + `<circle cx="${n(q.rear.x)}" cy="${n(-q.rear.y)}" r="${cas}" fill="${G}"/>`;
+  g += ST(P({ x: q.rear.x, y: q.rear.y + cas }, { x: 0, y: cr }), 6, K) + ST(P({ x: 0, y: -cr }, { x: q.rear.x + 34, y: q.rear.y - 142 }), 6, K) + ST(P({ x: q.rear.x + 6, y: q.rear.y - 20 }, { x: q.rear.x + 20, y: q.rear.y - 78 }, { x: q.rear.x + 34, y: q.rear.y - 128 }), 20, K); // Kette und Schaltwerk
+  g += tube(pv, q.rear, 38, 22, K) + tube(join, q.rear, 24, 18, K) + tube(tt, st, 44, 30, K) + tube(dt, bb, mtb ? 64 : 62, 66, K) + tube(bb, st, 48, 36, K) + tube(top, hb, 48, 60, K) + `<circle r="44" fill="${K}"/>`;
+  if (full) { const m = at(bb, dt, .5), r = { x: join.x + 62, y: join.y + 6 }; g += ST(P(join, r), 26, K) + ST(P(r, m), 18, G) + ST(P(at(r, m, .3), at(r, m, .95)), 34, K); }
+  const drop = { x: seat.x, y: seat.y };
+  g += mtb ? tube(st, at(st, drop, .45), 34, 34, K) + tube(at(st, drop, .4), drop, 24, 24, G) : tube(st, drop, 30, 28, K);
+  const crown = { x: hb.x + ax.x * 10, y: hb.y + ax.y * 10 };
+  if (mtb) g += ST(P(crown, at(crown, q.front, .5)), 32, G) + tube(at(crown, q.front, .36), q.front, 50, 44, K) + ST(P(hb, crown), 58, K);
+  else { const k = at(crown, q.front, .55), z = { x: k.x - 12, y: k.y - 4 }; g += tube(crown, z, 52, 34, K) + tube(z, q.front, 34, 20, K); }
+  const h = q.hip, X = v => n(h.x + v), Y = v => n(-h.y + v); // kurzer, moderner Sattel
+  g += `<path d="M${X(-122)} ${Y(4)}Q${X(-60)} ${Y(14)} ${X(0)} ${Y(12)}T${X(122)} ${Y(14)}Q${X(142)} ${Y(18)} ${X(126)} ${Y(32)}Q${X(40)} ${Y(32)} ${X(-30)} ${Y(44)}T${X(-116)} ${Y(38)}Q${X(-134)} ${Y(20)} ${X(-122)} ${Y(4)}Z" fill="${K}"/>` + ST(P({ x: h.x - 60, y: h.y - 48 }, { x: h.x + 50, y: h.y - 46 }), 9, K);
+  g += tube(top, { x: b.sx, y: b.sy }, 48, 42, K) + tube({ x: b.sx, y: b.sy }, { x: b.x, y: b.y }, 44, 34, K);
+  if (c.drop) { const r = s.barReach, d = s.barDrop, x = b.x, y = -b.y; // Lenker, Griff und Bremshebel
+    g += ST(`M${n(x)} ${n(y)}H${n(x + r * .5)}Q${n(x + r + 6)} ${n(y)} ${n(x + r + 4)} ${n(y + d * .42)}Q${n(x + r)} ${n(y + d)} ${n(x + r * .3)} ${n(y + d)}H${n(x - 45)}`, 25, K) + `<path d="M${n(x + r * .4)} ${n(y - 13)}L${n(x + r + 12)} ${n(y - 20)}Q${n(x + r + 22)} ${n(y - 52)} ${n(x + r + 40)} ${n(y - 48)}Q${n(x + r + 54)} ${n(y - 38)} ${n(x + r + 42)} ${n(y + 2)}Q${n(x + r + 20)} ${n(y + 22)} ${n(x + r * .5)} ${n(y + 14)}Z" fill="${K}"/>` + ST(`M${n(x + r + 38)} ${n(y - 4)}Q${n(x + r + 48)} ${n(y + 48)} ${n(x + r + 26)} ${n(y + 92)}`, 10, K); }
+  else g += tube({ x: b.x, y: b.y }, { x: b.gx, y: b.gy }, 36, 34, K) + `<circle cx="${n(b.gx)}" cy="${n(-b.gy)}" r="24" fill="${K}"/>` + ST(P({ x: b.gx + 12, y: b.gy - 8 }, { x: b.gx + 66, y: b.gy - 44 }), 11, K);
+  const m = at(dt, bb, .36); return g + cherry(m.x, -m.y, 66, 'var(--field)', 'var(--field)', 'var(--field)');
+}
+const crank = q => { const l = Math.hypot(q.pedal.x, q.pedal.y); return `<circle r="84" fill="none" stroke="var(--frame)" stroke-width="13"/>` + [36, 108, 180, 252, 324].map(a => ST(P({ x: 0, y: 0 }, { x: 80 * Math.cos(rad(a)), y: 80 * Math.sin(rad(a)) }), 14, 'var(--frame)')).join('') + tube(q.pedal2, q.pedal, 26, 26, 'var(--frame)') + `<circle r="26" fill="var(--frame)"/><circle r="10" fill="var(--frame2)"/>` + ST(P({ x: q.pedal.x - 44, y: q.pedal.y }, { x: q.pedal.x + 44, y: q.pedal.y }), 18, 'var(--frame)'); };
+
+// Weiche geschlossene Form durch Punkte (Catmull-Rom); dritter Wert 1 = Ecke
+const soft = p => { const N = p.length, g = i => p[(i + N) % N]; let d = `M${n(p[0][0])} ${n(p[0][1])}`;
+  for (let i = 0; i < N; i++) { const a = g(i - 1), b = g(i), c = g(i + 1), e = g(i + 2), t = 1 / 6, u = b[2] ? 0 : t, w = c[2] ? 0 : t; d += `C${n(b[0] + (c[0] - a[0]) * u)} ${n(b[1] + (c[1] - a[1]) * u)} ${n(c[0] - (e[0] - b[0]) * w)} ${n(c[1] - (e[1] - b[1]) * w)} ${n(c[0])} ${n(c[1])}`; } return d + 'Z'; };
+// Figur von vorn aus den Körpermaßen. id muss je SVG eindeutig sein; plain = ohne Maßlinien
+export function figureArt(b, torso, id, plain) {
+  const W = b.sex === 'w', k = 560 / b.height, y = v => 610 - v * k, c = 190, sw = b.shoulder * k / 2, sy = y(b.troch + torso), hy = y(b.troch), cy = y(b.inseam), ky = y(b.knee), H = y(b.height);
+  const wa = sw * (W ? .71 : .74), hi = sw * (W ? .95 : .8), ch = sw * (W ? .8 : .88), wy = sy + (hy - sy) * (W ? .56 : .64), kx = sw * (W ? .43 : .42), an = kx - 1, sh = 610 - ky, T = cy - ky;
+  const right = [[15, H + 62], [W ? 14 : 18, sy - 14], [W ? 24 : 30, sy - 7], [sw * .72, sy - 4], [sw + 2, sy + 2], [sw + 1, sy + 20], [ch, sy + 46], [ch - 1, sy + 66], [wa, wy], [hi * .93, hy - 24], [hi, hy + 6], [hi * .97, cy + 26], [kx + (W ? 18 : 20), ky + T * .35], [kx + 14, ky], [kx + 16, ky + sh * .27], [an + 9, ky + sh * .7], [an + 8, 592], [an + 17, 604], [an + 14, 610], [an - 8, 610], [an - 9, 600], [an - 7, ky + sh * .7], [kx - 14, ky + sh * .27], [kx - 12, ky], [5, cy + 24]];
+  const body = soft([...right.map(p => [c + p[0], p[1]]), [c, cy + 2], ...right.slice().reverse().map(p => [c - p[0], p[1]])]);
+  const dx = 46, al = Math.sqrt(Math.max(0, (b.arm * k) ** 2 - dx * dx)), l = b.arm * k, u = [dx / l, al / l], w = W ? .84 : 1;
+  const armAt = s => { const q = (t, o) => [c + s * (sw - 6 + u[0] * l * t + u[1] * o + 6 * t), sy + 4 + u[1] * l * t - u[0] * o]; // entlang der Armlinie, o = nach außen
+    return soft([q(-.03, 3), q(.05, 14 * w), q(.2, 16 * w), q(.45, 11.5 * w), q(.58, 12.5 * w), q(.88, 7.5 * w), q(.95, 9 * w), q(1.02, 9.5 * w), q(1.07, 5), q(1.07, -4), q(1, -9 * w), q(.94, -8 * w), q(.88, -7 * w), q(.58, -10 * w), q(.45, -10 * w), q(.2, -13 * w), q(.06, -14)]); };
+  const arms = armAt(1) + armAt(-1), hx = 25, hr = 34, hc = H + 37, hair = 'var(--frame)', top = 'var(--skin2)', q = 'stroke="var(--field)" stroke-width="2.500"';
+  const back = W ? `<path d="M${c - 30} ${hc - 8}C${c - 36} ${hc - 48} ${c + 36} ${hc - 48} ${c + 30} ${hc - 8}C${c + 32} ${hc + 18} ${c + 40} ${hc + 36} ${c + 30} ${sy - 8}Q${c} ${sy + 4} ${c - 30} ${sy - 8}C${c - 40} ${hc + 36} ${c - 32} ${hc + 18} ${c - 30} ${hc - 8}Z" fill="${hair}"/>` : '';
+  const front = W ? `<path d="M${c - 26} ${hc + 6}C${c - 36} ${hc - 53} ${c + 36} ${hc - 53} ${c + 26} ${hc + 6}C${c + 24} ${hc - 10} ${c + 12} ${hc - 18} ${c - 6} ${hc - 23}C${c - 12} ${hc - 14} ${c - 24} ${hc - 10} ${c - 26} ${hc + 6}Z" fill="${hair}"/>`
+    : `<path d="M${c - 26} ${hc - 2}C${c - 33} ${hc - 48} ${c + 33} ${hc - 48} ${c + 26} ${hc - 2}L${c + 22} ${hc - 13}Q${c} ${hc - 22} ${c - 22} ${hc - 13}Z" fill="${hair}"/>`;
+  const neck = W ? 24 : 17, cut = cy + T * -.42;
+  let g = back + `<defs><clipPath id="${id}b"><path d="${body}"/></clipPath><clipPath id="${id}a"><path d="${arms}"/></clipPath></defs>`
+    + `<path d="${body}" fill="var(--skin)"/><g clip-path="url(#${id}b)"><path d="M0 ${n(sy - 20)}H${c - neck - 6}Q${c} ${n(sy + neck)} ${c + neck + 6} ${n(sy - 20)}H420V${n(hy - 22)}H0Z" fill="${top}"/><path d="M0 ${n(hy - 24)}H420V${n(cut)}H0Z" fill="var(--frame)"/></g>`
+    + `<path d="${arms}" fill="var(--skin)"/><g clip-path="url(#${id}a)"><path d="M0 0H420V${n(sy + l * .3)}H0Z" fill="${top}"/></g>`
+    + (W ? '' : `<path d="M${c - 27} ${hc}q-5 0 -3 9q2 6 5 5zM${c + 27} ${hc}q5 0 3 9q-2 6 -5 5z" fill="var(--skin)"/>`) + `<path d="M${c - hx} ${hc - 8}C${c - hx} ${hc - 46} ${c + hx} ${hc - 46} ${c + hx} ${hc - 8}C${c + hx} ${hc + 16} ${c + 13} ${hc + hr} ${c} ${hc + hr}C${c - 13} ${hc + hr} ${c - hx} ${hc + 16} ${c - hx} ${hc - 8}Z" fill="var(--skin)"/>` + front;
+  if (plain) return g;
+  const L = (x, a, z, t) => `<path d="M${n(x)} ${n(a)}V${n(z)}M${n(x - 6)} ${n(a)}h12M${n(x - 6)} ${n(z)}h12" stroke="var(--red)" stroke-width="2.500" fill="none"/>` + num(x, (a + z) / 2, t), num = (x, v, t) => `<circle cx="${n(x)}" cy="${n(v)}" r="13" fill="var(--red)"/><text x="${n(x)}" y="${n(v + 5.5)}" text-anchor="middle" font-size="16" font-weight="700" fill="var(--on)">${t}</text>`;
+  const lead = (x0, x1, v) => `<path d="M${n(x0)} ${n(v)}H${n(x1)}" stroke="var(--ink)" stroke-width="1.500" stroke-dasharray="2 5" stroke-linecap="round" opacity=".55"/>`, ny = y(b.sternum), jx = hi * .72, ax = c - sw - dx - 34;
+  return `<rect y="610" width="420" height="30" fill="var(--ground)"/>` + g + lead(c + kx, 290, ky) + lead(c + jx, 334, hy) + lead(ax, c - sw, sy) + lead(c + sw, 334, sy)
+    + `<path d="M${n(c - sw)} ${n(sy)}H${n(c + sw)}" stroke="var(--red)" stroke-width="2.500"/>` + [[c + jx, hy], [c + kx, ky], [c + sw, sy], [c - sw, sy], [c, ny]].map(p => `<circle cx="${n(p[0])}" cy="${n(p[1])}" r="6" fill="var(--red)" stroke="var(--skin)" stroke-width="2"/>`).join('')
+    + L(20, H, 610, 1) + L(c, cy, 610, 2) + L(334, hy, 610, 3) + L(290, ky, 610, 4) + L(334, sy, hy, 5) + L(ax, sy, sy + al, 6) + num(c - sw * .5, sy, 7) + lead(c, 385, ny - .01) + L(385, ny, 610, 8);
+}
 
 export function scene(svg, f, s, body, ang, hands, ghost, mm, sw) {
   const q = pose(f, s, body, ang, hands), W = svg.clientWidth || 390, H = svg.clientHeight || 330;

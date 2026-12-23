@@ -8,7 +8,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="stylesheet" href="app.css"></head><body>
 <div id="oldios" hidden>Die App konnte nicht starten. Schließ sie ganz und öffne sie noch einmal. Hilft das nicht, ist die iOS-Version zu alt: nötig ist iOS 14.5 oder neuer.</div>
-<claude-header class="top"><span class="brand"><img src="icon-180.png" alt="" width="34" height="34"><b>Bikefit</b></span>
+<claude-header class="top"><span class="brand"><img src="icon-180.png" alt="" width="34" height="34"><b>Bikefit</b><svg id="cherry" viewBox="0 0 24 24" aria-hidden="true"></svg></span>
 <nav id="tabs" role="tablist" aria-label="Bereiche">
 <button role="tab" data-v="body"><svg viewBox="0 0 24 24"><circle cx="12" cy="4.500" r="2.500"/><path d="M12 7v8M6 9.500h12M12 15l-3.500 7M12 15l3.500 7"/></svg>Körper</button>
 <button role="tab" data-v="find"><svg viewBox="0 0 24 24"><circle cx="10.500" cy="10.500" r="6.500"/><path d="m15.500 15.500 6 6"/></svg>Rahmen</button>
@@ -27,7 +27,7 @@
   <div class="row"><button id="auto" class="main">Optimal einstellen</button><button id="reset">Serie</button><button id="undo" disabled>Zurück</button></div>
   <p id="verdict" class="verdict" aria-live="polite"></p>
   <h2>So stellst du dein Rad ein</h2><dl id="sheet"></dl><button id="copy">Maße kopieren</button>
-  <h2>Ausprobieren</h2><div id="s-setup"></div>
+  <h2>Ausprobieren</h2><p class="note legend"><span><i class="k1"></i>optimal</span><span><i class="k2"></i>noch sinnvoll</span></p><div id="s-setup"></div>
   <h2>Mehr</h2>
   <details><summary>Alle Winkel mit Bewertung<i></i></summary><div id="metrics"></div></details>
   <details><summary>Deine Idealwerte<i></i></summary><dl id="ideal"></dl></details>

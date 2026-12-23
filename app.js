@@ -1,7 +1,7 @@
 import './compat.js';
 import { MODELS } from './data.js';
 import * as F from './fit.js';
-import { scene, setupArt, wave, moveArt } from './draw.js';
+import { scene, setupArt, wave, moveArt, figureArt, cherry } from './draw.js';
 import { initVideo } from './video.js';
 import { initScan } from './scan.js';
 import * as O from './offline.js';
@@ -44,7 +44,7 @@ const slot = {};
 let due = 0; const soon = () => { due = due || requestAnimationFrame(() => { due = 0; update(); }); }; // höchstens einmal pro Bild rechnen
 function slider(box, id, label, unit, min, max, step, get, set) {
   const d = document.createElement('div'); d.className = 's';
-  d.innerHTML = `<label for="r-${id}">${label}</label><output for="r-${id}"></output><small id="h-${id}" hidden></small><div><button aria-label="${label} verringern">−</button><input type="range" id="r-${id}" min="${min}" max="${max}" step="${step}"><button aria-label="${label} erhöhen">+</button></div>`;
+  d.innerHTML = `<label for="r-${id}">${label}</label><output for="r-${id}"></output><small id="h-${id}" hidden></small><div><button aria-label="${label} verringern">−</button><span class="tr"><em class="ok" hidden></em><em class="lo" hidden></em><em class="hi" hidden></em><em class="op" hidden></em><input type="range" id="r-${id}" min="${min}" max="${max}" step="${step}"></span><button aria-label="${label} erhöhen">+</button></div>`;
   const i = d.querySelector('input'), [a, b] = d.querySelectorAll('button'), put = v => { set(Math.min(+i.max, Math.max(+i.min, Math.round(v / step) * step))); soon(); };
   i.addEventListener('pointerdown', push); i.addEventListener('keydown', push); i.oninput = () => put(+i.value); a.onclick = () => { push(); put(get() - step); }; b.onclick = () => { push(); put(get() + step); };
   box.append(d); slot[id] = { i, o: d.querySelector('output'), get, unit, d };
@@ -75,9 +75,17 @@ function paint(mm) { // beim Treten werden Kennwerte und Kurve nicht neu berechn
   scene($('bike'), f, S.setup, S.body, ang, S.hands, ghost, last.mm, last.sw); const n = F.live(f, S.setup, S.body, ang, S.hands), w = last.sw; wave($('wave'), w, ang, n.knee, [25, 35]);
   $('wavet').innerHTML = `Knie jetzt <b>${r0(n.knee)}°</b>, über die Umdrehung <b>${r0(w.kMin)}° bis ${r0(w.kMax)}°</b>. Hüfte jetzt ${r0(n.hip)}°, insgesamt ${r0(w.hMin)}° bis ${r0(w.hMax)}°.`;
 }
-let ideal = null;
+let ideal = null, marks = {};
+function mark(k) { // Strich = optimal, Klammern und grünes Band = sinnvoller Bereich
+  const { i, d, get } = slot[k], m = marks[k] || [], lo = +i.min, w = +i.max - lo, at = v => Math.min(1, Math.max(0, (v - lo) / w)), x = v => `calc(14px + (100% - 28px) * ${at(v).toFixed(4)})`, el = c => d.querySelector('em.' + c);
+  const put = (e, v) => { e.hidden = v == null; if (v != null) e.style.left = x(v); }; put(el('op'), m[0]); put(el('lo'), m[1]); put(el('hi'), m[2]); put(el('ok'), m[1]);
+  if (m[1] != null) el('ok').style.width = `calc((100% - 28px) * ${(at(m[2]) - at(m[1])).toFixed(4)})`;
+  d.classList.toggle('best', m[0] != null && Math.abs(get() - m[0]) <= +i.step / 2);
+}
 function idealCard(f) { // Idealwerte für diesen Fahrer auf diesem Rad
   const i = ideal = F.autoFit(f, S.body, S.setup), sd = F.idealSaddle(f, S.body, S.setup), c = F.CATS[S.cat], t = F.target(S.body, S.cat), hint = { sh: `Ideal ${sd.sh} mm, sinnvoll ${sd.lo} bis ${sd.hi} mm`, off: `Ideal ${de(i.off)} mm`, stem: `Ideal ${i.stem} mm`, angle: `Ideal ${sg(i.angle)}°`, spacer: `Ideal ${i.spacer} mm`, rise: `Ideal ${i.rise} mm`, crank: `Faustregel 20 % der Schrittlänge: ${de(t.crank)} mm` };
+  if (slot.sh) { slot.sh.i.min = Math.min(sd.lo - 40, S.setup.sh); slot.sh.i.max = Math.max(sd.hi + 40, S.setup.sh); } // Ausschnitt um den sinnvollen Bereich, damit er gut sichtbar ist
+  marks = { sh: [sd.sh, sd.lo, sd.hi], off: [i.off], stem: [i.stem], angle: [i.angle], spacer: [i.spacer], rise: [i.rise], crank: [t.crank] };
   for (const k in slot) { const e = $('h-' + k); if (e) { e.hidden = !hint[k]; e.textContent = hint[k] || ''; } }
   $('ideal').innerHTML = [['Sattelhöhe', `${sd.sh} mm`, `${sd.lo} bis ${sd.hi} mm, Formel 0,883: ${sd.formula} mm`], ['Knie, Pedal unten', '30°', `25 bis 35°, im Video ${c.t.dyn[0]} bis ${c.t.dyn[1]}°`], ['Knie, Pedal oben', c.t.top[2] ? `${c.t.top[2]}°` : 'unter 115°', `${c.t.top[0]} bis ${c.t.top[1]}°`], ['Hüfte, Pedal oben', `${c.t.hip[2]}°`, `${c.t.hip[0]} bis ${c.t.hip[1]}°`], ['Oberkörper', `${r0(t.torsoAng)}°`, c.drop ? 'sportlich 30 bis 45°, Freizeit 45 bis 55°' : 'Mountainbike 50 bis 65°'], ['Ellbogen', c.drop ? '20 bis 30°' : 'locker gebeugt', c.drop ? 'Hände am Griff' : 'keine belegten Richtwerte'], ['Lenkerbreite', c.drop ? `${t.width} mm` : `${f.width || 740} mm`, c.drop ? 'entspricht deiner Schulterbreite' : 'Serienbreite dieser Größe']].map(r => `<div><dt>${r[0]}</dt><dd>${r[1]}</dd><small>${r[2]}</small></div>`).join('');
 }
@@ -85,7 +93,7 @@ let sheet = [];
 export function update(persist = true) {
   const f = frame(), s = S.setup, mm = F.metrics(f, s, S.body, S.hands), P = F.pose(f, s, S.body, 180, S.hands).m, g = ghost && Object.fromEntries(F.metrics(ghost.f, ghost.s, ghost.body, S.hands).map(m => [m.id, m.v]));
   paint(mm); idealCard(f);
-  for (const k in slot) { const o = slot[k], v = o.get(); if (+o.i.value !== v) { if (v > +o.i.max) o.i.max = v; if (v < +o.i.min) o.i.min = v; o.i.value = v; }
+  for (const k in slot) { const o = slot[k], v = o.get(); if (+o.i.value !== v) { if (v > +o.i.max) o.i.max = v; if (v < +o.i.min) o.i.min = v; o.i.value = v; } mark(k);
     const old = ghost && (ghost.s[k] ?? (k === 'elbow' || k === 'ang' ? null : ghost.f[k])); o.o.innerHTML = `${de(v)}${o.unit === '°' ? '°' : ' ' + o.unit}${old != null && Math.abs(old - v) > .04 ? `<i>${v > old ? '+' : '−'}${de(Math.abs(v - old))}</i>` : ''}`; }
   $('metrics').innerHTML = mm.map(m => metricRow(m, g?.[m.id])).join('');
   const bad = mm.filter(m => m.lv === 3), mid = mm.filter(m => m.lv === 2);
@@ -167,11 +175,10 @@ $('style').onchange = e => { S.body.style = +e.target.value; bodyChanged(); }; $
 $('refon').onchange = e => { S.body.ref = { ...S.body.ref, on: e.target.checked }; bodyChanged(); if (e.target.checked && !F.target(S.body, S.cat).ref) toast('Bitte Sattelhöhe, Lenkerabstand und Überhöhung ausfüllen'); };
 $('bdefault').onclick = () => { S.prev = structuredClone(S.body); S.body = structuredClone(F.BODY0); bodyForm(); bodyChanged(); toast('Startwerte geladen'); };
 function figure() {
-  const b = S.body, k = 560 / b.height, y = v => 610 - v * k, c = 190, sw = b.shoulder * k / 2, sy = y(b.troch + F.torsoLen(b)), hy = y(b.troch), hw = sw * .56, L = (x, a, z, t, n) => `<path d="M${x} ${a}V${z}M${x - 6} ${a}h12M${x - 6} ${z}h12" stroke="var(--red)" stroke-width="2.500" fill="none"/><circle cx="${x}" cy="${(a + z) / 2}" r="13" fill="var(--red)"/><text x="${x}" y="${(a + z) / 2 + 5.500}" text-anchor="middle" font-size="16" font-weight="700" fill="var(--on)">${n}</text>`;
-  const lim = (d, w) => `<path d="${d}" stroke="var(--skin)" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" fill="none"/>`, ax = sw + 34, al = Math.sqrt(Math.max(0, (b.arm * k) ** 2 - 34 ** 2));
-  $('figure').innerHTML = $('figure2').innerHTML = `<rect y="610" width="420" height="30" fill="var(--ground)"/>` + lim(`M${c - hw} ${hy}L${c - hw - 3} ${y(b.knee)}L${c - hw - 3} 600`, 40) + lim(`M${c + hw} ${hy}L${c + hw + 3} ${y(b.knee)}L${c + hw + 3} 600`, 40) + `<path d="M${c - sw} ${sy}H${c + sw}L${c + hw + 8} ${hy}H${c - hw - 8}Z" fill="var(--skin)" stroke="var(--skin)" stroke-width="34" stroke-linejoin="round"/>` + lim(`M${c - sw} ${sy}L${c - ax} ${sy + al}`, 28) + lim(`M${c + sw} ${sy}L${c + ax} ${sy + al}`, 28) + lim(`M${c} ${sy}V${y(b.height) + 60}`, 34) + `<ellipse cx="${c}" cy="${y(b.height) + 40}" rx="30" ry="40" fill="var(--skin)"/>`
-    + [[c + hw, hy], [c + hw + 3, y(b.knee)], [c + sw, sy], [c, y(b.sternum)]].map(p => `<circle cx="${p[0]}" cy="${p[1]}" r="6" fill="var(--red)"/>`).join('') + L(22, y(b.height), 610, '', 1) + L(c, y(b.inseam), 610, '', 2) + L(330, hy, 610, '', 3) + L(290, y(b.knee), 610, '', 4) + L(330, sy, hy, '', 5) + L(c - ax - 26, sy, sy + al, '', 6) + `<path d="M${c - sw} ${sy - 34}H${c + sw}M${c - sw} ${sy - 40}v12M${c + sw} ${sy - 40}v12" stroke="var(--red)" stroke-width="2.500"/><circle cx="${c + sw + 18}" cy="${sy - 34}" r="13" fill="var(--red)"/><text x="${c + sw + 18}" y="${sy - 28.500}" text-anchor="middle" font-size="16" font-weight="700" fill="var(--on)">7</text>` + L(385, y(b.sternum), 610, '', 8);
+  for (const i of ['figure', 'figure2']) { $(i).innerHTML = figureArt(S.body, F.torsoLen(S.body), i); $(i).setAttribute('aria-label', `Messpunkte am Körper, ${S.body.sex === 'w' ? 'Frau' : 'Mann'}`); }
 }
+document.querySelectorAll('#sex button').forEach(b => { const x = { ...F.BODY0, ...F.estimate(1750, b.dataset.s), height: 1750, sex: b.dataset.s }; b.insertAdjacentHTML('afterbegin', `<svg viewBox="50 36 280 580" aria-hidden="true">${figureArt(x, F.torsoLen(x), 'sx' + b.dataset.s, true)}</svg>`); });
+$('cherry').innerHTML = cherry(12, 12, 24);
 
 /* ---------- Navigation ---------- */
 const VS = ['body', 'find', 'fit', 'video', 'help'];
