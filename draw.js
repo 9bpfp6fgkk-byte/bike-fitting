@@ -15,7 +15,7 @@ function rider(q, o) {
   const hip = { x: h.x, y: h.y + 40 };
   if (o.ghost) return ST(P(f.ball, f.an, q.knee, h, s, q.elbow, q.hand), 14, 'var(--frame)', 'stroke-dasharray="4 34" opacity=".75"') + `<circle cx="${n(head.x)}" cy="${n(-head.y)}" r="96" fill="none" stroke="var(--frame)" stroke-width="12" stroke-dasharray="4 32" opacity=".75"/>`;
   const leg = (k, g, c, sh) => ST(P(hip, k), 128, c) + ST(P(k, g.an), 92, c) + ST(P(g.heel, g.toe), 46, sh);
-  return { back: leg(q.knee2, f2, 'color-mix(in srgb,var(--skin) 62%,var(--field))', 'color-mix(in srgb,var(--frame) 55%,var(--field))'),
+  return { back: leg(q.knee2, f2, 'var(--skin2)', 'var(--frame2)'),
     front: `<path d="M${n(hip.x)} ${n(-hip.y)}Q${n(at(hip, s, .5).x - 62 * Math.sin(ta))} ${n(-at(hip, s, .5).y - 62 * Math.cos(ta))} ${n(s.x)} ${n(-s.y)}" fill="none" stroke="var(--skin)" stroke-width="172" stroke-linecap="round"/>` + ST(P(s, at(s, head, .75)), 88, 'var(--skin)')
       + `<ellipse cx="${n(head.x)}" cy="${n(-head.y)}" rx="98" ry="116" fill="var(--skin)" transform="rotate(${n(20 - ta * 20)} ${n(head.x)} ${n(-head.y)})"/><path d="M${n(head.x - 118)} ${n(-head.y - 4)}a118 120 0 0 1 236 -18q-116 -14 -236 18z" fill="var(--frame)" transform="rotate(${n(8 - ta * 16)} ${n(head.x)} ${n(-head.y)})"/>`
       + leg(q.knee, f, 'var(--skin)', 'var(--frame)') + ST(P(s, q.elbow), 78, 'var(--skin)') + ST(P(q.elbow, q.hand), 62, 'var(--skin)'), f };
@@ -49,7 +49,7 @@ export function scene(svg, f, s, body, ang, hands, ghost, mm, sw) {
   const v = id => mm.find(m => m.id === id), tx = (l, m) => l + ' ' + (m.v == null ? '–' : Math.round(m.v) + '°'), now = live(f, s, body, ang, hands), r1 = Math.round, near = (a, b) => Math.abs((a - b + 540) % 360 - 180) < 18;
   const k = v('knee'), hc = v('hipc'), to = hands === 'drops' ? v('torsoD') : v('torso'), sh = v('shoulder');
   const g = ghost && pose(ghost.f, ghost.s, ghost.body, ang, hands);
-  svg.innerHTML = `<rect x="-9000" y="${n(y1 - 14)}" width="18000" height="2000" fill="color-mix(in srgb,var(--field) 78%,var(--frame))"/>` + r.back + bike(f, s, q) + crank(q) + r.front + (g ? rider(g, { ghost: 1 }) : '') + line
+  svg.innerHTML = `<rect x="-9000" y="${n(y1 - 14)}" width="18000" height="2000" fill="var(--ground)"/>` + r.back + bike(f, s, q) + crank(q) + r.front + (g ? rider(g, { ghost: 1 }) : '') + line
     + [r.f.an, q.knee, q.hip, q.shoulder, q.elbow, q.hand].map(dot).join('')
     + lab(q.knee, 16, 4, `Knie ${r1(now.knee)}°${sw ? ` (${r1(sw.kMin)}–${r1(sw.kMax)}°)` : ''}`, near(ang, 180) ? k.lv : near(ang, 0) ? v('kneeTop').lv : 0) + lab(q.hip, -18, -4, `Hüfte ${r1(now.hip)}°`, near(ang, 0) ? hc.lv : 0, 'end') + lab({ x: (q.hip.x + q.shoulder.x) / 2, y: (q.hip.y + q.shoulder.y) / 2 }, -34, -22, tx('Rücken', to), to.lv, 'end') + lab(q.shoulder, 22, 34, tx('Schulter', sh), sh.lv);
 }
@@ -65,7 +65,7 @@ export function setupArt(g) { // Kameraaufbau
   const f = { cat: 'road', stack: 565, reach: 390, sta: 73.5, hta: 73, ht: 150, st: 505, cs: 410, wb: 990, bbd: 71 }, s = { spacer: 20, stem: 100, angle: -6, barReach: 80, barDrop: 125, rise: 0, sh: 740, off: 0, crank: 172 };
   const b = { height: 1800, inseam: 838, troch: 936, knee: 513, torso: 540, sternum: 1467, arm: 666, shoulder: 405, shoe: 12, style: 1, lemond: .883, elbow: {} };
   const q = pose(f, s, b, 100), r = rider(q, {});
-  g.innerHTML = `<rect y="392" width="760" height="78" fill="color-mix(in srgb,var(--field) 78%,var(--frame))"/><g transform="translate(500 330) scale(.23)">${r.back + bike(f, s, q) + crank(q) + r.front}</g>
+  g.innerHTML = `<rect y="392" width="760" height="78" fill="var(--ground)"/><g transform="translate(500 330) scale(.23)">${r.back + bike(f, s, q) + crank(q) + r.front}</g>
   <g stroke="var(--frame)" stroke-width="7" stroke-linecap="round" fill="none"><path d="M78 250V320M78 320 44 404M78 320l34 84M78 320v78"/></g><rect x="62" y="166" width="32" height="82" rx="6" fill="var(--frame)"/><circle cx="90" cy="180" r="5" fill="var(--red)"/>
   <path d="M100 182 300 60M100 182 300 392" stroke="var(--skin)" stroke-width="3" stroke-dasharray="3 9" stroke-linecap="round"/><path d="M102 182H440" stroke="var(--red)" stroke-width="3"/>
   <path d="M78 432H500M78 422v20M500 422v20" stroke="var(--ink)" stroke-width="3"/><g font-family="Barlow Semi Condensed,Barlow,sans-serif" font-weight="700" font-size="25" fill="var(--ink)"><text x="289" y="460" text-anchor="middle">3 bis 4 Meter</text><text x="330" y="170" text-anchor="middle">Hüfthöhe</text><text x="16" y="146">Handy quer</text></g>`;

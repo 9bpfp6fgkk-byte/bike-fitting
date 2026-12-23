@@ -35,7 +35,7 @@ export const expected = (k, h, sex) => { const [a, b] = ANTHRO[sex][k]; return a
 export const estimate = (h, sex) => Object.fromEntries(Object.keys(ANTHRO.m).map(k => [k, Math.round(expected(k, h, sex))]));
 export function checks(b) { // plausibel = innerhalb von 2,5 Standardabweichungen
   const c = {}; for (const k in ANTHRO.m) { const e = Math.round(expected(k, b.height, b.sex || 'm')); c[k] = { ref: e, ok: b[k] == null || Math.abs(b[k] - e) <= 2.5 * ANTHRO[b.sex || 'm'][k][2] }; }
-  if (b.troch < b.inseam + 60) { c.troch.ok = false; c.troch.msg = 'muss mindestens 6 cm über der Schrittlänge liegen'; }
+  if (b.troch < b.inseam + 40) { c.troch.ok = false; c.troch.msg = 'muss mindestens 4 cm über der Schrittlänge liegen'; }
   if (b.sternum && b.torso && Math.abs(b.torso - (b.sternum - b.troch + 10)) > 30) {
     c.torso.ok = false; c.torso.msg = `passt nicht zur Brustbeinhöhe (dort ≈ ${b.sternum - b.troch + 10} mm)`; }
   return c;

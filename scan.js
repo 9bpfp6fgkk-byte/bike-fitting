@@ -48,7 +48,7 @@ export function initScan(X) {
       if (r.error) { $('sres').hidden = false; $('sres').innerHTML = '<p class="bad">Ich habe dich nicht lange genug aufrecht und ganz im Bild gesehen. Kopf und Füße müssen sichtbar sein, das Handy steht senkrecht auf Hüfthöhe.</p>'; return; }
       res = r; show();
     } catch (e) { console.error(e); $('sres').hidden = false; $('sres').innerHTML = '<p class="bad">Das Video konnte nicht ausgewertet werden. Nutze „Nur aus Körpergröße schätzen“ oder trag die Maße selbst ein.</p>'; }
-    finally { busy = false; prog(null); URL.revokeObjectURL(url); }
+    finally { busy = false; prog(null); v.removeAttribute('src'); v.load(); URL.revokeObjectURL(url); }
   }
   const mark = (g, lm, W, H) => { g.strokeStyle = '#ff4a3d'; g.lineWidth = Math.max(2, H / 180); g.beginPath(); for (const [a, b] of [[11, 12], [23, 24], [11, 23], [12, 24], [11, 13], [13, 15], [12, 14], [14, 16], [23, 25], [25, 27], [24, 26], [26, 28]]) { g.moveTo(lm[a].x * W, lm[a].y * H); g.lineTo(lm[b].x * W, lm[b].y * H); } g.stroke(); };
   const steps = s => { for (const k in s) { const e = document.querySelector(`#moves [data-k=${k}]`); e.classList.toggle('done', s[k] >= (k === 'bend' ? 2 : 3)); } };

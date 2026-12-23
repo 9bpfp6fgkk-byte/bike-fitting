@@ -1,3 +1,3 @@
 Bikefit - Bikefitting-App für iPhone, iPad und Browser.
-Posenerkennung: MediaPipe (Google), Apache License 2.0, https://github.com/google-ai-edge/mediapipe
+Posenerkennung: MediaPipe 0.10.14 (Google), Apache License 2.0, https://github.com/google-ai-edge/mediapipe
 Schrift: Barlow, SIL Open Font License 1.1, https://github.com/jpt/barlow

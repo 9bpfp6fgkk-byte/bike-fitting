@@ -1,19 +1,15 @@
 // Video laden, Gelenkpunkte erkennen, Schlüsselbilder zeigen und korrigieren
 import * as A from './pose.js';
+import { FILES, ensure, bytes } from './offline.js';
 const $ = i => document.getElementById(i), U = f => new URL('./' + f, import.meta.url).href, wait = ms => new Promise(r => setTimeout(r, ms));
 let lmk = null;
-async function fetchBar(u, say) { // zeigt echten Ladefortschritt
-  const r = await fetch(u); if (!r.ok) throw new Error('laden ' + r.status); const rd = r.body.getReader(), c = []; let n = 0;
-  for (; ;) { const { done, value } = await rd.read(); if (done) break; c.push(value); n += value.length; say(n); } const o = new Uint8Array(n); let p = 0; for (const x of c) { o.set(x, p); p += x.length; } return o;
-}
 export async function loadModel(say) {
-  if (lmk) return lmk; const lib = await import(U('vision_bundle.js')); let a = 0, b = 0; const s = () => say((a + b) / 1e6);
-  const [m, w] = await Promise.all([fetchBar(U(FILES.task), n => { a = n; s(); }), fetchBar(U(FILES.wasm), n => { b = n; s(); })]);
-  const url = URL.createObjectURL(new Blob([w], { type: 'application/wasm' }));
-  lmk = await lib.PoseLandmarker.createFromOptions({ wasmLoaderPath: U('vision_wasm_internal.js'), wasmBinaryPath: url }, { baseOptions: { modelAssetBuffer: m, delegate: 'CPU' }, runningMode: 'IMAGE', numPoses: 1, minPoseDetectionConfidence: .5 });
-  return lmk;
+  if (lmk) return lmk; const lib = await import(U('vision_bundle.js'));
+  try { await ensure(say); } catch (e) { console.warn(e); } // ohne Offline-Speicher direkt aus dem Netz
+  const m = await bytes(FILES.task), url = URL.createObjectURL(new Blob([await bytes(FILES.wasm)], { type: 'application/wasm' }));
+  lmk = await lib.PoseLandmarker.createFromOptions({ wasmLoaderPath: U(FILES.js), wasmBinaryPath: url }, { baseOptions: { modelAssetBuffer: m, delegate: 'CPU' }, runningMode: 'IMAGE', numPoses: 1, minPoseDetectionConfidence: .5 });
+  URL.revokeObjectURL(url); return lmk;
 }
-const FILES = { task: 'pose_full.task', wasm: 'vision_wasm_internal.wasm' };
 const KEYS = [['low', 'Pedal unten'], ['top', 'Pedal oben'], ['fwd', 'Pedal vorn']];
 
 export const seekTo = (v, t) => new Promise(res => { let d = 0; const ok = () => { if (!d) { d = 1; clearTimeout(z); v.removeEventListener('seeked', on); res(); } }, on = () => { v.requestVideoFrameCallback ? Promise.race([new Promise(r => v.requestVideoFrameCallback(r)), wait(70)]).then(ok) : wait(30).then(ok); }, z = setTimeout(ok, 1500); if (Math.abs(v.currentTime - t) < .001) return ok(); v.addEventListener('seeked', on); v.currentTime = t; });
@@ -21,7 +17,8 @@ export const openVideo = (v, url) => new Promise((ok, no) => { const z = setTime
 export function initVideo(X) {
   const v = $('vid'), still = $('still'), over = $('over'); let R = null, url = null, busy = false, stopIt = false, sel = 'play', edit = {}, orig = {}, img = {}, ax = null, axOn = false, loop = 0, cur = null;
   const seek = t => seekTo(v, t);
-  const grab = max => { const k = Math.min(1, max / Math.max(v.videoWidth, v.videoHeight)), c = document.createElement('canvas'); c.width = Math.round(v.videoWidth * k); c.height = Math.round(v.videoHeight * k); c.getContext('2d').drawImage(v, 0, 0, c.width, c.height); return c; };
+  const work = document.createElement('canvas'); // eine Fläche für alle Bilder, sonst läuft der Speicher alter iPhones voll
+  const grab = (max, c = document.createElement('canvas')) => { const k = Math.min(1, max / Math.max(v.videoWidth, v.videoHeight)); c.width = Math.round(v.videoWidth * k); c.height = Math.round(v.videoHeight * k); c.getContext('2d').drawImage(v, 0, 0, c.width, c.height); return c; };
   const prog = (t, p) => { $('prog').hidden = t == null; if (t != null) { $('progt').textContent = t; $('progb').style.width = Math.round(p * 100) + '%'; } };
 
   async function open(file) {
@@ -38,7 +35,7 @@ export function initVideo(X) {
     const t0 = performance.now(); // Einzelbilder statt Videomodus: dessen Glättung verfälscht schnelle Tretbewegungen
     for (let i = 0; i < N && !stopIt; i++) {
       await seek(Math.min(dur - .02, a + i * step));
-      try { const o = m.detect(grab(720)); raw.push({ t: a + i * step, lm: o.landmarks?.[0] || null }); } catch (e) { console.error(e); raw.push({ t: a + i * step, lm: null }); }
+      try { const o = m.detect(grab(720, work)); raw.push({ t: a + i * step, lm: o.landmarks?.[0] || null }); } catch (e) { console.error(e); raw.push({ t: a + i * step, lm: null }); }
       const left = (performance.now() - t0) / (i + 1) * (N - i - 1) / 1000; prog(`Bild ${i + 1} von ${N}` + (i > 8 ? `, noch etwa ${Math.max(1, Math.round(left))} s` : ''), (i + 1) / N);
       if (raw.at(-1).lm) { cur = A.toPts(raw.at(-1).lm, A.pickSide([raw.at(-1)]), v.videoWidth, v.videoHeight); skel(cur); } await wait(0);
     }

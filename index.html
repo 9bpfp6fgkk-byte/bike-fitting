@@ -7,12 +7,13 @@
 <link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="stylesheet" href="app.css"></head><body>
+<div id="oldios" hidden>Die App konnte nicht starten. Schließ sie ganz und öffne sie noch einmal. Hilft das nicht, ist die iOS-Version zu alt: nötig ist iOS 14.5 oder neuer.</div>
 <claude-header class="top"><span class="brand"><img src="icon-180.png" alt="" width="34" height="34"><b>Bikefit</b></span>
 <nav id="tabs" role="tablist" aria-label="Bereiche">
+<button role="tab" data-v="body"><svg viewBox="0 0 24 24"><circle cx="12" cy="4.500" r="2.500"/><path d="M12 7v8M6 9.500h12M12 15l-3.500 7M12 15l3.500 7"/></svg>Körper</button>
+<button role="tab" data-v="find"><svg viewBox="0 0 24 24"><circle cx="10.500" cy="10.500" r="6.500"/><path d="m15.500 15.500 6 6"/></svg>Rahmen</button>
 <button role="tab" data-v="fit"><svg viewBox="0 0 24 24"><circle cx="5.5" cy="17" r="3.6"/><circle cx="18.5" cy="17" r="3.6"/><path d="M5.5 17 9 10h7l2.5 7M9 10l3 7h-6.500M12 17l4-7-1-3h2.500M7.500 8h3"/></svg>Fitting</button>
 <button role="tab" data-v="video"><svg viewBox="0 0 24 24"><rect x="2.500" y="6" width="13" height="12" rx="2.500"/><path d="m15.500 11 6-3.500v9l-6-3.500"/></svg>Video</button>
-<button role="tab" data-v="find"><svg viewBox="0 0 24 24"><circle cx="10.500" cy="10.500" r="6.500"/><path d="m15.500 15.500 6 6"/></svg>Rahmen</button>
-<button role="tab" data-v="body"><svg viewBox="0 0 24 24"><circle cx="12" cy="4.500" r="2.500"/><path d="M12 7v8M6 9.500h12M12 15l-3.500 7M12 15l3.500 7"/></svg>Körper</button>
 <button role="tab" data-v="help"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.500"/><path d="M9.200 9.300a2.900 2.900 0 1 1 4 2.700c-.8.400-1.200.9-1.200 1.900M12 17.200v.1"/></svg>Hilfe</button>
 </nav></claude-header>
 
@@ -25,14 +26,14 @@
  <section class="panel">
   <div class="row"><button id="auto" class="main">Optimal einstellen</button><button id="reset">Serie</button><button id="undo" disabled>Zurück</button></div>
   <p id="verdict" class="verdict" aria-live="polite"></p>
-  <h2>Kniewinkel beim Treten</h2><svg id="wave" viewBox="0 0 360 132" role="img" aria-label="Kniewinkel über eine Kurbelumdrehung"></svg><p id="wavet" class="note"></p>
-  <h2>Deine Idealwerte</h2><dl id="ideal"></dl>
-  <h2>Sattel und Cockpit</h2><div id="s-setup"></div>
-  <h2>Fahrer</h2><div id="s-rider"></div>
-  <details id="geo"><summary>Rahmengeometrie verändern</summary><p class="note" id="geonote"></p><div id="s-geo"></div>
+  <h2>So stellst du dein Rad ein</h2><dl id="sheet"></dl><button id="copy">Maße kopieren</button>
+  <h2>Ausprobieren</h2><div id="s-setup"></div>
+  <h2>Mehr</h2>
+  <details><summary>Alle Winkel mit Bewertung<i></i></summary><div id="metrics"></div></details>
+  <details><summary>Deine Idealwerte<i></i></summary><dl id="ideal"></dl></details>
+  <details><summary>Bewegung beim Treten<i></i></summary><svg id="wave" viewBox="0 0 360 132" role="img" aria-label="Kniewinkel über eine Kurbelumdrehung"></svg><p id="wavet" class="note"></p><div id="s-rider"></div></details>
+  <details id="geo"><summary>Rahmen verändern oder eigenes Rad anlegen<i></i></summary><p class="note" id="geonote"></p><div id="s-geo"></div>
    <div class="row"><input id="ownname" placeholder="Name, z. B. Mein Gravelbike" aria-label="Name für eigenen Rahmen" maxlength="40"><button id="ownsave">Als eigenes Rad speichern</button></div><div class="row"><button id="owndel" hidden>Eigenes Rad löschen</button></div></details>
-  <h2>Was dabei herauskommt</h2><div id="metrics"></div>
-  <h2>Maße zum Einstellen am Rad</h2><dl id="sheet"></dl><button id="copy">Maße kopieren</button>
   <p class="note" id="src"></p>
  </section>
 </main>
@@ -43,7 +44,7 @@
   <section class="panel"><h1>Film dich von der Seite</h1>
    <ol class="steps"><li><b>Rad auf die Rolle</b> stellen, Vorder- und Hinterachse gleich hoch.</li><li><b>Handy quer auf ein Stativ</b>, etwa auf Höhe der Hüfte, 3 bis 4 Meter entfernt und genau im rechten Winkel zum Rad.</li><li><b>Enge Kleidung</b> tragen. Hüfte, Knie, Knöchel und Hände müssen sichtbar sein.</li><li><b>Zwei Minuten einrollen</b>, dann 15 bis 20 Sekunden ruhig weitertreten und filmen, Hände am Griff.</li></ol>
    <div class="row"><label class="btn main">Jetzt filmen<input id="cam" type="file" accept="video/*" capture="environment"></label><label class="btn">Video auswählen<input id="pickv" type="file" accept="video/*"></label></div>
-   <p class="note">Das Video bleibt auf deinem Gerät. Die Auswertung läuft direkt im Browser, beim ersten Mal werden einmalig rund 19 MB geladen.</p>
+   <p class="note">Das Video bleibt auf deinem Gerät. Die Auswertung läuft direkt darauf, auch ohne Internet.</p>
    <div id="hist"></div></section></div>
  <div id="vwork" class="split" hidden>
   <section class="stage vid"><div class="frame"><video id="vid" playsinline muted preload="auto"></video><canvas id="still" hidden></canvas><svg id="over"></svg></div>
@@ -65,21 +66,27 @@
 
 <main id="v-body" class="split" hidden><section class="stage"><svg id="figure" viewBox="0 0 420 640" role="img" aria-label="Messpunkte am Körper"></svg></section>
  <section class="panel"><h1>Deine Körpermaße</h1>
- <div class="seg" id="sex" role="group" aria-label="Geschlecht"><button data-s="m">Mann</button><button data-s="w">Frau</button></div><p class="note">Bestimmt nur, welche Körperproportionen für die Schätzung gelten. Die Winkel sind für beide gleich.</p>
+ <p>Diese Angaben sind die Grundlage für alles andere.</p>
+ <h2>1. Über dich</h2>
+ <div class="seg" id="sex" role="group" aria-label="Geschlecht"><button data-s="m">Mann</button><button data-s="w">Frau</button></div>
  <div id="b-height0"></div>
- <h2>Maße automatisch bestimmen</h2><p>Trag deine Körpergröße ein und film dich dann etwa 20 Sekunden lang. Stell das Handy senkrecht auf Hüfthöhe, 3 Meter entfernt, sodass du ganz im Bild bist. Trag enge Kleidung und halte jede Haltung 3 Sekunden.</p>
+ <h2>2. Deine Maße</h2><p>Lass sie schätzen, film dich oder miss selbst. Selbst messen ist am genauesten.</p>
+ <div class="row"><button id="est">Aus Körpergröße schätzen</button><button id="bundo" hidden>Vorherige Maße zurückholen</button></div>
+ <details id="scand"><summary>Mit Video bestimmen<i></i></summary><p>Film dich etwa 20 Sekunden lang. Stell das Handy senkrecht auf Hüfthöhe, 3 Meter entfernt, sodass du ganz im Bild bist. Trag enge Kleidung und halte jede Haltung 3 Sekunden.</p>
  <ol id="moves"></ol>
- <div class="row"><label class="btn main">Jetzt filmen<input id="scam" type="file" accept="video/*" capture="environment"></label><label class="btn">Video auswählen<input id="spick" type="file" accept="video/*"></label><button id="est">Nur aus Körpergröße schätzen</button><button id="bundo" hidden>Vorherige Maße zurückholen</button></div>
- <div id="scanbox" hidden><canvas id="scv"></canvas><video id="svid" playsinline muted preload="auto" hidden></video><div id="sprog" class="prog" hidden><span id="sprogt" role="status"></span><i><b id="sprogb"></b></i><button id="scancel">Abbrechen</button></div><div id="sres" hidden></div></div>
- <h2>Maße selbst eintragen</h2><p class="note">Barfuß gemessen, in Millimetern. Von Hand gemessene Werte sind immer genauer.</p><div id="bform"></div>
- <h2>Sitzposition</h2><div class="field"><label for="style">Wie sportlich möchtest du sitzen?</label><select id="style"></select><small id="stylenote"></small></div>
- <div class="field"><label for="dropMan">Überhöhung selbst festlegen (optional)</label><span class="unit"><input id="dropMan" inputmode="numeric" placeholder="automatisch"><em>mm</em></span><small>Satteloberkante bis Griffhöhe. Leer lassen für automatisch.</small></div>
+ <div class="row"><label class="btn main">Jetzt filmen<input id="scam" type="file" accept="video/*" capture="environment"></label><label class="btn">Video auswählen<input id="spick" type="file" accept="video/*"></label></div>
+ <div id="scanbox" hidden><canvas id="scv"></canvas><video id="svid" playsinline muted preload="auto" hidden></video><div id="sprog" class="prog" hidden><span id="sprogt" role="status"></span><i><b id="sprogb"></b></i><button id="scancel">Abbrechen</button></div><div id="sres" hidden></div></div></details>
+ <details id="massd"><summary>Maße ansehen und eintragen<span id="masss"></span><i></i></summary><div class="fig2"><svg id="figure2" viewBox="0 0 420 640" role="img" aria-label="Messpunkte am Körper"></svg></div><p class="note">Barfuß gemessen, in Millimetern. Zentimeter gehen auch.</p><div id="bform"></div></details>
+ <h2>3. Sitzposition</h2><div class="field"><label for="style">Wie sportlich möchtest du sitzen?</label><select id="style"></select></div>
+ <details><summary>Feineinstellungen<i></i></summary><p class="note" id="stylenote"></p><div class="field"><label for="dropMan">Überhöhung selbst festlegen (optional)</label><span class="unit"><input id="dropMan" inputmode="numeric" placeholder="automatisch"><em>mm</em></span><small>Satteloberkante bis Griffhöhe. Leer lassen für automatisch.</small></div>
  <div class="field"><label for="shMode">Ideale Sattelhöhe berechnen nach</label><select id="shMode"><option value="knee">Kniewinkel 30° (empfohlen)</option><option value="lemond">Formel 0,883 × Schrittlänge (wie in der Excel)</option></select></div>
- <details id="refd"><summary>Position von meinem jetzigen Rad übernehmen</summary><label class="check"><input type="checkbox" id="refon"> Diese Maße als Zielposition verwenden</label><div id="rform"></div></details>
- <div class="row"><button id="bdefault">Startwerte wiederherstellen</button></div></section></main>
+ <div class="row"><button id="bdefault">Startwerte wiederherstellen</button></div></details>
+ <details id="refd"><summary>Position von meinem jetzigen Rad übernehmen<i></i></summary><label class="check"><input type="checkbox" id="refon"> Diese Maße als Zielposition verwenden</label><div id="rform"></div></details>
+ <button class="main next" data-go="find">Weiter: passende Rahmen</button></section></main>
 
 <main id="v-help" class="page" hidden><h1>So arbeitest du mit der App</h1>
- <ol class="steps big"><li><b>Körper:</b> Gib deine Größe ein und film dich kurz, oder miss dich selbst aus. Die Schrittlänge ist das wichtigste Maß, prüf sie am besten von Hand nach.</li><li><b>Rahmen:</b> Sieh nach, welche Größen in deiner Kategorie passen, und öffne eine davon im Fitting.</li><li><b>Fitting:</b> „Optimal einstellen“ setzt Vorbau, Spacer und Sattel auf deine Zielposition. Danach probierst du mit den Reglern. Mit „Vorher merken“ bleibt die alte Haltung als Umriss stehen, und du siehst jede Änderung in Zahlen.</li><li><b>Video:</b> Film dich auf der Rolle und vergleiche die echten Winkel mit den Richtwerten.</li><li><b>Umbauen:</b> Übertrag die Maße aufs Rad, höchstens 5 mm pro Schritt, und film danach noch einmal.</li></ol>
+ <ol class="steps big"><li><b>Körper:</b> Gib deine Größe ein und film dich kurz, oder miss dich selbst aus. Die Schrittlänge ist das wichtigste Maß, prüf sie am besten von Hand nach.</li><li><b>Rahmen:</b> Sieh nach, welche Größen in deiner Kategorie passen, und öffne eine davon im Fitting.</li><li><b>Fitting:</b> Hier stehen die Maße für dein Rad. „Optimal einstellen“ setzt Vorbau, Spacer und Sattel auf deine Zielposition. Danach probierst du mit den Reglern. Mit „Vorher merken“ bleibt die alte Haltung als Umriss stehen, und du siehst jede Änderung in Zahlen.</li><li><b>Video:</b> Film dich auf der Rolle und vergleiche die echten Winkel mit den Richtwerten.</li><li><b>Umbauen:</b> Übertrag die Maße aufs Rad, höchstens 5 mm pro Schritt, und film danach noch einmal.</li></ol>
+ <h2>Ohne Internet</h2><p id="offl" role="status">Wird geprüft.</p><div class="row"><button id="offbtn" hidden>Jetzt für offline laden</button></div><p class="note" id="appinfo"></p>
  <h2>Farben</h2><p class="lv"><span class="l1">passt</span> im Zielbereich <span class="l2">prüfen</span> knapp daneben <span class="l3">anpassen</span> deutlich daneben</p>
  <h2>Was bedeuten die Winkel?</h2><dl class="terms"><dt>Kniebeugung unten</dt><dd>Wie stark das Knie gebeugt bleibt, wenn das Bein am weitesten gestreckt ist. Das Modell rechnet mit 25–35°. Im Video gelten 30–40° (Mountainbike 32–42°), weil sich der Fuß beim Treten mitbewegt.</dd><dt>Hüftwinkel oben</dt><dd>Platz zwischen Oberkörper und Oberschenkel, wenn das Pedal oben steht. Zu eng kostet Kraft und Atem.</dd><dt>Oberkörper</dt><dd>Neigung der Linie Hüfte–Schulter zur Waagerechten. Kleiner heißt sportlicher.</dd><dt>Schulterwinkel</dt><dd>Zwischen Oberkörper und Arm. Zu groß heißt gestreckt, zu klein heißt gestaucht.</dd><dt>Knie vor Pedalachse</dt><dd>Lage des Knies über dem Pedal bei waagerechter Kurbel. Nur ein grober Anhaltspunkt.</dd></dl>
  <h2>Woher die Idealwerte kommen</h2>
@@ -92,4 +99,6 @@
  <p>Die Rechenwege am Rennrad stammen aus deiner Excel-Liste. Die ideale Sattelhöhe folgt jetzt dem Kniewinkel; unter „Körper“ kannst du auf die alte Formel umstellen. Rahmen mit dem Hinweis „Richtwert“ solltest du vor einem Kauf beim Hersteller prüfen.</p>
  <p>Videomessungen ohne Marker können um einige Grad abweichen. Vergleiche deshalb vor allem vorher und nachher mit gleichem Kameraaufbau. Bei Schmerzen oder Taubheitsgefühlen hilft ein persönliches Bikefitting oder ärztlicher Rat.</p></main>
 <div id="toast" role="status" aria-live="polite"></div>
+<div id="fresh" hidden><span>Neue Version ist da</span><button id="freshb">Neu laden</button></div>
+<script>setTimeout(function(){if(!window.bikefitOk)document.getElementById("oldios").hidden=false},12000)</script>
 <script type="module" src="app.js"></script></body></html>

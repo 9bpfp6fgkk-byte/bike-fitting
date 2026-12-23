@@ -1,13 +1,15 @@
+import './compat.js';
 import { MODELS } from './data.js';
 import * as F from './fit.js';
 import { scene, setupArt, wave, moveArt } from './draw.js';
 import { initVideo } from './video.js';
 import { initScan } from './scan.js';
+import * as O from './offline.js';
 const $ = i => document.getElementById(i), esc = t => String(t).replace(/[&<>"']/g, c => `&#${c.charCodeAt()};`), r0 = v => Math.round(v), sg = v => (v > 0 ? '+' : v < 0 ? '−' : '±') + Math.abs(r0(v));
 const de = v => String(Math.round(v * 10) / 10).replace('.', ',').replace('-', '−');
 
 /* ---------- Zustand und Speichern ---------- */
-const fresh = () => ({ v: 1, at: 0, view: 'fit', body: structuredClone(F.BODY0), cat: 'road', model: 'Cube Agree C:62 Pro (2027)', size: '60', geo: {}, setup: null, hands: 'grip', own: [], hist: [], last: {} });
+const fresh = () => ({ v: 1, at: 0, view: 'body', body: structuredClone(F.BODY0), cat: 'road', model: 'Cube Agree C:62 Pro (2027)', size: '60', geo: {}, setup: null, hands: 'grip', own: [], hist: [], last: {} });
 let S = fresh(), ghost = null, ang = 100, raf = 0, undo = [];
 const KEY = 'bikefit-v1';
 const load = o => { if (o?.v === 1) S = { ...fresh(), ...o, body: { ...F.BODY0, ...o.body } }; };
@@ -39,10 +41,11 @@ const groups = (e, cat, v) => { const b = {}; all().filter(m => m.cat === cat).f
 
 /* ---------- Regler ---------- */
 const slot = {};
+let due = 0; const soon = () => { due = due || requestAnimationFrame(() => { due = 0; update(); }); }; // höchstens einmal pro Bild rechnen
 function slider(box, id, label, unit, min, max, step, get, set) {
   const d = document.createElement('div'); d.className = 's';
   d.innerHTML = `<label for="r-${id}">${label}</label><output for="r-${id}"></output><small id="h-${id}" hidden></small><div><button aria-label="${label} verringern">−</button><input type="range" id="r-${id}" min="${min}" max="${max}" step="${step}"><button aria-label="${label} erhöhen">+</button></div>`;
-  const i = d.querySelector('input'), [a, b] = d.querySelectorAll('button'), put = v => { set(Math.min(+i.max, Math.max(+i.min, Math.round(v / step) * step))); update(); };
+  const i = d.querySelector('input'), [a, b] = d.querySelectorAll('button'), put = v => { set(Math.min(+i.max, Math.max(+i.min, Math.round(v / step) * step))); soon(); };
   i.addEventListener('pointerdown', push); i.addEventListener('keydown', push); i.oninput = () => put(+i.value); a.onclick = () => { push(); put(get() - step); }; b.onclick = () => { push(); put(get() + step); };
   box.append(d); slot[id] = { i, o: d.querySelector('output'), get, unit, d };
 }
@@ -111,7 +114,7 @@ $('mark').onclick = () => { ghost = ghost ? null : structuredClone({ f: frame(),
 $('hands').onclick = () => { S.hands = S.hands === 'drops' ? 'grip' : 'drops'; update(); };
 function stop() { cancelAnimationFrame(raf); raf = 0; $('play').textContent = 'Treten'; $('play').setAttribute('aria-pressed', false); }
 $('play').onclick = () => { if (raf) { stop(); return update(false); } let l = performance.now(), mm = null; $('play').textContent = 'Anhalten'; $('play').setAttribute('aria-pressed', true);
-  const step = n => { ang = (ang + Math.min(50, n - l) * .3) % 360; l = n; paint(); slot.ang.i.value = ang; slot.ang.o.textContent = r0(ang) + '°'; raf = requestAnimationFrame(step); }; raf = requestAnimationFrame(step); };
+  const step = n => { raf = requestAnimationFrame(step); if (n - l < 30) return; ang = (ang + Math.min(50, n - l) * .3) % 360; l = n; paint(); slot.ang.i.value = ang; slot.ang.o.textContent = r0(ang) + '°'; }; raf = requestAnimationFrame(step); };
 $('copy').onclick = async () => { const t = `Bikefit: ${S.model}, Größe ${S.size}\n` + sheet.map(r => r.join(': ')).join('\n'); try { await navigator.clipboard.writeText(t); toast('Maße kopiert'); } catch { toast('Kopieren ist hier nicht erlaubt'); } };
 $('ownsave').onclick = () => { const f = frame(), nm = $('ownname').value.trim(); if (!nm) { $('ownname').focus(); return toast('Gib deinem Rad einen Namen'); } if (MODELS.some(m => m.model === nm)) return toast('Dieser Name ist schon vergeben');
   S.own = S.own.filter(m => m.model !== nm); S.own.push({ cat: S.cat, brand: 'Eigene Räder', model: nm, sub: 'Eigener Rahmen', q: 'o', sizes: [[f.size, f.stack, f.reach, f.sta, f.hta, f.ht, f.ett, f.st, f.cs, f.wb, f.bbd, S.setup.stem, f.width, S.setup.crank, 0, S.setup.angle]] }); S.model = nm; S.size = f.size; S.geo = {}; S.last[S.cat] = [nm, f.size]; $('ownname').value = ''; refresh(); toast('Gespeichert'); };
@@ -124,7 +127,7 @@ let fc = null, fb = '';
 function finder() {
   fc ??= S.cat; const t = F.target(S.body, fc), ms = all().filter(m => m.cat === fc), brands = [...new Set(ms.map(m => m.brand))]; if (!brands.includes(fb)) fb = '';
   opts($('fcat'), Object.entries(F.CATS).map(([k, c]) => [k, c.name]), fc); opts($('fbrand'), [['', 'Alle Marken'], ...brands.map(b => [b, b])], fb);
-  $('findlead').textContent = `Für ${de(S.body.height / 10)} cm Körpergröße, Sitzposition „${F.STYLES[S.body.style]}“. Die App berechnet, mit welchem Vorbau und Spacer du deine Zielposition erreichst. Kleiner Score heißt bessere Passform. Tippe auf einen Rahmen, um ihn im Fitting zu öffnen.`;
+  $('findlead').textContent = `Für ${de(S.body.height / 10)} cm Körpergröße, Sitzposition „${F.STYLES[S.body.style]}“. Die besten stehen oben. Tippe auf einen Rahmen, um ihn im Fitting zu öffnen.`;
   $('flist').innerHTML = ms.filter(m => !fb || m.brand === fb).map(m => best(m)[0]).sort((a, b) => a.score - b.score).slice(0, 12).map(x => frow(x, `${esc(x.f.model)}, Größe ${esc(x.f.size)}`)).join('');
   const v = $('fmodel').value; groups($('fmodel'), fc, ms.some(m => m.model === v) ? v : ms.some(m => m.model === S.model) ? S.model : ms[0].model); sizes();
 }
@@ -140,19 +143,23 @@ const SRC = { video: 'aus Video', est: 'geschätzt' };
 function applyBody(o, src) { S.prev = structuredClone(S.body); S.body = { ...S.body, ...o, src: { ...S.body.src, ...Object.fromEntries(Object.keys(o).filter(k => F.ANTHRO.m[k]).map(k => [k, src])) } }; bodyForm(); bodyChanged(); toast('Maße übernommen'); }
 function bodyForm() {
   document.querySelectorAll('#sex button').forEach(b => b.setAttribute('aria-pressed', b.dataset.s === (S.body.sex || 'm'))); $('bundo').hidden = !S.prev; $('shMode').value = S.body.shMode || 'knee';
-  $('b-height0').innerHTML = `<div class="field"><label for="b-height">Körpergröße</label><span class="unit"><input id="b-height" inputmode="decimal" autocomplete="off" value="${S.body.height}"><em>mm</em></span><small>Barfuß an der Wand gemessen. Zentimeter gehen auch.</small></div>`;
+  $('b-height0').innerHTML = `<div class="field"><label for="b-height">Körpergröße</label><span class="unit"><input id="b-height" inputmode="decimal" autocomplete="off" value="${S.body.height}"><em>mm</em></span><small>Barfuß gemessen. Zentimeter gehen auch.</small></div>`;
   $('bform').innerHTML = BF.slice(1).map(([k, l, h], i) => `<div class="field"><label for="b-${k}">${i + 2}. ${l}${SRC[S.body.src?.[k]] ? ` <i class="src">${SRC[S.body.src[k]]}</i>` : ''}</label><span class="unit"><input id="b-${k}" inputmode="decimal" autocomplete="off" value="${S.body[k] ?? ''}"><em>mm</em></span><small id="c-${k}"></small><small>${h}</small></div>`).join('');
   $('rform').innerHTML = RF.map(([k, l]) => `<div class="field"><label for="x-${k}">${l}</label><span class="unit"><input id="x-${k}" inputmode="${k === 'drop' ? 'text' : 'decimal'}" value="${S.body.ref[k] ?? ''}"><em>mm</em></span></div>`).join('');
   opts($('style'), F.STYLES.map((s, i) => [i, s]), S.body.style); $('dropMan').value = S.body.dropMan ?? ''; $('refon').checked = !!S.body.ref.on;
-  BF.forEach(([k, l, h, lo, hi]) => { $('b-' + k).onchange = e => { let v = num(e.target.value); if (v && v < lo / 5) v *= 10; if (v == null || v < lo || v > hi) { e.target.value = S.body[k]; return toast(`${l}: bitte ${lo} bis ${hi} mm`); } e.target.value = S.body[k] = v; if (k !== 'height') { S.body.src = { ...S.body.src, [k]: 'hand' }; e.target.closest('.field').querySelector('.src')?.remove(); } bodyChanged(); }; });
+  BF.forEach(([k, l, h, lo, hi]) => { $('b-' + k).onchange = e => { let v = num(e.target.value); if (v && v < lo / 5) v *= 10; if (v == null || v < lo || v > hi) { e.target.value = S.body[k]; return toast(`${l}: bitte ${lo} bis ${hi} mm`); } e.target.value = S.body[k] = v; if (k === 'height') follow(); else { S.body.src = { ...S.body.src, [k]: 'hand' }; e.target.closest('.field').querySelector('.src')?.remove(); } bodyChanged(); }; });
   RF.forEach(([k]) => { $('x-' + k).onchange = e => { S.body.ref = { ...S.body.ref, [k]: num(e.target.value) }; bodyChanged(); }; }); check();
 }
 function check() {
   const c = F.checks(S.body); for (const k in c) { const e = $('c-' + k); e.className = c[k].ok ? '' : 'bad'; e.textContent = c[k].ok ? `Plausibel, üblich bei deiner Größe: ${c[k].ref} mm` : `Bitte nachmessen: ${c[k].msg || `üblich wären etwa ${c[k].ref} mm`}`; }
+  const bad = Object.values(c).filter(x => !x.ok).length; $('masss').className = bad ? 'bad' : 'okay'; $('masss').textContent = bad ? `${bad} prüfen` : 'plausibel';
   const d = F.CATS[S.cat].drops[S.body.style]; $('stylenote').textContent = `Überhöhung für ${F.CATS[S.cat].name}: ${d} mm. Rennrad ${F.CATS.road.drops[S.body.style]} mm, Gravel ${F.CATS.gravel.drops[S.body.style]} mm, XC ${F.CATS.xc.drops[S.body.style]} mm, Trail ${F.CATS.trail.drops[S.body.style]} mm.`.replace(/-/g, '−'); figure();
 }
+function follow() { // geschätzte Maße folgen Körpergröße und Geschlecht, gemessene bleiben
+  const e = F.estimate(S.body.height, S.body.sex || 'm'); for (const k in e) if (S.body.src?.[k] === 'est') { S.body[k] = e[k]; const i = $('b-' + k); if (i) i.value = e[k]; }
+}
 function bodyChanged() { S.setup = F.autoFit(frame(), S.body, S.setup); undo = []; $('undo').disabled = true; ghost = null; check(); update(); }
-$('sex').onclick = e => { const b = e.target.closest('button'); if (!b) return; S.body = { ...S.body, sex: b.dataset.s }; bodyForm(); bodyChanged(); };
+$('sex').onclick = e => { const b = e.target.closest('button'); if (!b) return; S.body = { ...S.body, sex: b.dataset.s }; follow(); bodyForm(); bodyChanged(); };
 $('est').onclick = () => applyBody(F.estimate(S.body.height, S.body.sex || 'm'), 'est');
 $('bundo').onclick = () => { if (S.prev) { S.body = S.prev; S.prev = null; bodyForm(); bodyChanged(); toast('Vorherige Maße sind zurück'); } };
 $('shMode').onchange = e => { S.body.shMode = e.target.value; bodyChanged(); };
@@ -162,18 +169,39 @@ $('bdefault').onclick = () => { S.prev = structuredClone(S.body); S.body = struc
 function figure() {
   const b = S.body, k = 560 / b.height, y = v => 610 - v * k, c = 190, sw = b.shoulder * k / 2, sy = y(b.troch + F.torsoLen(b)), hy = y(b.troch), hw = sw * .56, L = (x, a, z, t, n) => `<path d="M${x} ${a}V${z}M${x - 6} ${a}h12M${x - 6} ${z}h12" stroke="var(--red)" stroke-width="2.500" fill="none"/><circle cx="${x}" cy="${(a + z) / 2}" r="13" fill="var(--red)"/><text x="${x}" y="${(a + z) / 2 + 5.500}" text-anchor="middle" font-size="16" font-weight="700" fill="var(--on)">${n}</text>`;
   const lim = (d, w) => `<path d="${d}" stroke="var(--skin)" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" fill="none"/>`, ax = sw + 34, al = Math.sqrt(Math.max(0, (b.arm * k) ** 2 - 34 ** 2));
-  $('figure').innerHTML = `<rect y="610" width="420" height="30" fill="color-mix(in srgb,var(--field) 78%,var(--frame))"/>` + lim(`M${c - hw} ${hy}L${c - hw - 3} ${y(b.knee)}L${c - hw - 3} 600`, 40) + lim(`M${c + hw} ${hy}L${c + hw + 3} ${y(b.knee)}L${c + hw + 3} 600`, 40) + `<path d="M${c - sw} ${sy}H${c + sw}L${c + hw + 8} ${hy}H${c - hw - 8}Z" fill="var(--skin)" stroke="var(--skin)" stroke-width="34" stroke-linejoin="round"/>` + lim(`M${c - sw} ${sy}L${c - ax} ${sy + al}`, 28) + lim(`M${c + sw} ${sy}L${c + ax} ${sy + al}`, 28) + lim(`M${c} ${sy}V${y(b.height) + 60}`, 34) + `<ellipse cx="${c}" cy="${y(b.height) + 40}" rx="30" ry="40" fill="var(--skin)"/>`
+  $('figure').innerHTML = $('figure2').innerHTML = `<rect y="610" width="420" height="30" fill="var(--ground)"/>` + lim(`M${c - hw} ${hy}L${c - hw - 3} ${y(b.knee)}L${c - hw - 3} 600`, 40) + lim(`M${c + hw} ${hy}L${c + hw + 3} ${y(b.knee)}L${c + hw + 3} 600`, 40) + `<path d="M${c - sw} ${sy}H${c + sw}L${c + hw + 8} ${hy}H${c - hw - 8}Z" fill="var(--skin)" stroke="var(--skin)" stroke-width="34" stroke-linejoin="round"/>` + lim(`M${c - sw} ${sy}L${c - ax} ${sy + al}`, 28) + lim(`M${c + sw} ${sy}L${c + ax} ${sy + al}`, 28) + lim(`M${c} ${sy}V${y(b.height) + 60}`, 34) + `<ellipse cx="${c}" cy="${y(b.height) + 40}" rx="30" ry="40" fill="var(--skin)"/>`
     + [[c + hw, hy], [c + hw + 3, y(b.knee)], [c + sw, sy], [c, y(b.sternum)]].map(p => `<circle cx="${p[0]}" cy="${p[1]}" r="6" fill="var(--red)"/>`).join('') + L(22, y(b.height), 610, '', 1) + L(c, y(b.inseam), 610, '', 2) + L(330, hy, 610, '', 3) + L(290, y(b.knee), 610, '', 4) + L(330, sy, hy, '', 5) + L(c - ax - 26, sy, sy + al, '', 6) + `<path d="M${c - sw} ${sy - 34}H${c + sw}M${c - sw} ${sy - 40}v12M${c + sw} ${sy - 40}v12" stroke="var(--red)" stroke-width="2.500"/><circle cx="${c + sw + 18}" cy="${sy - 34}" r="13" fill="var(--red)"/><text x="${c + sw + 18}" y="${sy - 28.500}" text-anchor="middle" font-size="16" font-weight="700" fill="var(--on)">7</text>` + L(385, y(b.sternum), 610, '', 8);
 }
 
 /* ---------- Navigation ---------- */
-const VS = ['fit', 'video', 'find', 'body', 'help'];
-function show(v) { if (!VS.includes(v)) v = 'fit'; stop(); S.view = v; VS.forEach(k => $('v-' + k).hidden = k !== v); document.querySelectorAll('#tabs button').forEach(b => b.setAttribute('aria-selected', b.dataset.v === v)); scrollTo(0, 0); if (v === 'fit') update(false); if (v === 'find') { fc = S.cat; finder(); } if (v === 'body') bodyForm(); if (v !== 'video') video.pause(); save(); }
+const VS = ['body', 'find', 'fit', 'video', 'help'];
+function show(v) { if (!VS.includes(v)) v = 'body'; stop(); S.view = v; try { sessionStorage.setItem('bikefit-view', v); } catch { } VS.forEach(k => $('v-' + k).hidden = k !== v); document.querySelectorAll('#tabs button').forEach(b => b.setAttribute('aria-selected', b.dataset.v === v)); scrollTo(0, 0); if (v === 'fit') update(false); if (v === 'find') { fc = S.cat; finder(); } if (v === 'body') bodyForm(); if (v === 'help') status(); if (v !== 'video') video.pause(); save(); }
 $('tabs').onclick = e => { const b = e.target.closest('button'); if (b) show(b.dataset.v); };
+document.querySelectorAll('[data-go]').forEach(b => { b.onclick = () => show(b.dataset.go); });
 const video = initVideo({ get S() { return S; }, F, frame, save, toast, metricRow, applySaddle: d => { push(); S.setup.sh = Math.round(S.setup.sh + d); show('fit'); update(); toast('Sattelhöhe übernommen'); } });
 initScan({ get S() { return S; }, F, apply: applyBody });
 $('moves').innerHTML = [['front', 'Gerade stehen, Arme locker'], ['tee', 'Arme waagerecht zur Seite'], ['side', 'Zur Seite drehen'], ['bend', 'Mit geraden Beinen vorbeugen']].map(([k, t]) => `<li data-k="${k}">${moveArt(k)}<span>${t}</span></li>`).join('');
-function boot() { if (!S.setup) choose(model(), S.size); if (!all().some(m => m.model === S.model)) { const m = MODELS.find(x => x.cat === S.cat); choose(m, best(m)[0].f.size); } selects(); buildSliders(); video.history(); const at = S.at; show(S.view); S.at = at; }
+function boot() { if (!S.setup) choose(model(), S.size); if (!all().some(m => m.model === S.model)) { const m = MODELS.find(x => x.cat === S.cat); choose(m, best(m)[0].f.size); } selects(); buildSliders(); video.history(); const at = S.at; let v = 'body'; try { v = sessionStorage.getItem('bikefit-view') || v; } catch { } show(v); // Start immer bei Körper, nach einem Neuladen am selben Ort
+  S.at = at; }
 setupArt($('setupart')); boot();
 const ro = new ResizeObserver(() => S.view === 'fit' && !raf && paint()); ro.observe($('bike'));
-if (document.querySelector('link[rel=manifest]') && 'serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => { });
+window.bikefitOk = true; $('oldios').hidden = true;
+
+/* ---------- Offline und Updates ---------- */
+let loading = false;
+async function status() {
+  const v = await O.version(), ok = await O.ready();
+  if (!loading) { $('offl').textContent = v && ok ? 'Alles geladen. Die App läuft komplett ohne Internet.' : v ? 'Die App läuft ohne Internet, nur die Videoauswertung ist noch nicht geladen (19 MB).' : 'Noch nicht für offline gespeichert. Öffne die App einmal mit Internet.'; $('offbtn').hidden = !v || ok; }
+  const ios = /OS (\d+)_(\d+)/.exec(navigator.userAgent); $('appinfo').textContent = `Version ${v || 'unbekannt'}${ios ? `, iOS ${ios[1]}.${ios[2]}` : ''}, Videoauswertung ${O.simd ? 'schnell' : 'langsam (ältere iOS-Version)'}`;
+}
+async function offline() {
+  if (loading || await O.ready()) return status(); loading = true; $('offbtn').hidden = true;
+  try { await O.ensure(mb => { $('offl').textContent = `Videoauswertung wird geladen, ${Math.round(mb)} von 19 MB`; }); } catch { } loading = false; status();
+}
+$('offbtn').onclick = offline;
+if (document.querySelector('link[rel=manifest]') && 'serviceWorker' in navigator) {
+  const had = !!navigator.serviceWorker.controller; let used = false; addEventListener('pointerdown', () => { used = true; }, { once: true });
+  navigator.serviceWorker.addEventListener('controllerchange', () => { if (!had) return; if (used) $('fresh').hidden = false; else location.reload(); }); // unbenutzt: gleich neue Version zeigen
+  $('freshb').onclick = () => location.reload();
+  navigator.serviceWorker.register('sw.js').then(() => navigator.serviceWorker.ready).then(() => { navigator.storage?.persist?.().catch(() => { }); setTimeout(offline, 1500); }).catch(() => { });
+}
