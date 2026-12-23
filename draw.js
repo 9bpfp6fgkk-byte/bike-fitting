@@ -9,20 +9,28 @@ export function foot(pedal, knee) { // Knöchel und Schuh aus der Linie Knie–P
   const an = { x: pedal.x + u.x * 95 - 85, y: pedal.y + u.y * 95 + 10 };
   return { an, heel: { x: an.x - 38, y: an.y - 62 }, toe: { x: pedal.x + 72, y: pedal.y + 14 }, ball: { x: pedal.x, y: pedal.y + 14 } };
 }
-function rider(q, o) {
+// Glied mit runden Enden, das sich von ra auf rb verjüngt
+const limb = (a, b, ra, rb, c) => { const d = Math.hypot(b.x - a.x, b.y - a.y) || 1, x = -(b.y - a.y) / d, y = (b.x - a.x) / d;
+  return `<path d="${P({ x: a.x + x * ra, y: a.y + y * ra }, { x: b.x + x * rb, y: b.y + y * rb })}A${rb} ${rb} 0 0 1 ${n(b.x - x * rb)} ${n(-b.y + y * rb)}L${n(a.x - x * ra)} ${n(-a.y + y * ra)}A${ra} ${ra} 0 0 1 ${n(a.x + x * ra)} ${n(-a.y - y * ra)}Z" fill="${c}"/>`; };
+function rider(q, o) { // ruhig gehalten: die Messpunkte sollen im Vordergrund stehen
   const f = foot(q.pedal, q.knee), f2 = foot(q.pedal2, q.knee2), h = q.hip, s = q.shoulder;
   const ta = Math.atan2(s.y - h.y, s.x - h.x), ha = ta * .55 + rad(34), head = { x: s.x + 215 * Math.cos(ha), y: s.y + 215 * Math.sin(ha) };
-  const hip = { x: h.x, y: h.y + 40 };
+  const hip = { x: h.x, y: h.y + 34 };
   if (o.ghost) return ST(P(f.ball, f.an, q.knee, h, s, q.elbow, q.hand), 14, 'var(--frame)', 'stroke-dasharray="4 34" opacity=".75"') + `<circle cx="${n(head.x)}" cy="${n(-head.y)}" r="96" fill="none" stroke="var(--frame)" stroke-width="12" stroke-dasharray="4 32" opacity=".75"/>`;
-  const leg = (k, g, c, sh) => ST(P(hip, k), 128, c) + ST(P(k, g.an), 92, c) + ST(P(g.heel, g.toe), 46, sh);
-  return { back: leg(q.knee2, f2, 'var(--skin2)', 'var(--frame2)'),
-    front: `<path d="M${n(hip.x)} ${n(-hip.y)}Q${n(at(hip, s, .5).x - 62 * Math.sin(ta))} ${n(-at(hip, s, .5).y - 62 * Math.cos(ta))} ${n(s.x)} ${n(-s.y)}" fill="none" stroke="var(--skin)" stroke-width="172" stroke-linecap="round"/>` + ST(P(s, at(s, head, .75)), 88, 'var(--skin)')
-      + `<ellipse cx="${n(head.x)}" cy="${n(-head.y)}" rx="90" ry="112" fill="var(--skin)" transform="rotate(${n(20 - ta * 20)} ${n(head.x)} ${n(-head.y)})"/>`
-      + leg(q.knee, f, 'var(--skin)', 'var(--frame)') + ST(P(s, q.elbow), 78, 'var(--skin)') + ST(P(q.elbow, q.hand), 62, 'var(--skin)'), f };
+  const shoe = (g, c) => { const a = Math.atan2(g.toe.y - g.heel.y, g.toe.x - g.heel.x), l = Math.hypot(g.toe.x - g.heel.x, g.toe.y - g.heel.y), p = (x, y) => [g.heel.x + x * Math.cos(a) - y * Math.sin(a), -(g.heel.y + x * Math.sin(a) + y * Math.cos(a))]; return `<path d="${soft([p(-22, -16), p(l * .5, -18), p(l + 18, -20), p(l + 34, -4), p(l + 6, 22), p(l * .62, 36), p(56, 66), p(4, 62), p(-20, 24)])}" fill="${c}"/>`; };
+  const leg = (k, g, c, sh, pants) => limb(k, at(k, g.an, .34), 45, 48, c) + limb(at(k, g.an, .34), g.an, 48, 27, c) + limb(hip, k, 72, 46, c) + limb(hip, at(hip, k, .56), 74, 60, pants) + shoe(g, sh);
+  const L = Math.hypot(s.x - h.x, s.y - h.y), t = (a, b) => [h.x + Math.cos(ta) * L * a - Math.sin(ta) * b, -(h.y + Math.sin(ta) * L * a + Math.cos(ta) * b)]; // a = entlang des Rückens, b = nach hinten
+  const torso = soft([t(-.12, 20), t(-.04, 84), t(.2, 108), t(.5, 118), t(.8, 104), t(1.02, 62), t(1.1, 8), t(1.04, -46), t(.86, -72), t(.55, -64), t(.25, -52), t(0, -50), t(-.12, -30)]);
+  const hr = 'var(--frame)', J = 'var(--skin2)', K = 'var(--skin)', mid = at(s, q.elbow, .55), turn = n(26 - ta * 26);
+  const face = `<g transform="translate(${n(head.x)} ${n(-head.y)}) rotate(${turn})">` + (o.w ? `<path d="M-66 -44C-122 -40 -146 18 -128 84C-118 60 -96 34 -62 14Z" fill="${hr}"/>` : '') + `<path d="M-70 -20C-70 -118 74 -118 76 -26C76 -14 90 4 88 12C86 20 76 18 75 24C73 62 52 92 22 94C-30 96 -70 50 -70 -20Z" fill="${K}"/>`
+    + `<path d="M72 -46C70 -122 -78 -128 -80 -18C-80 10 -70 34 -56 46C-46 30 -42 18 -40 2C-20 4 -16 -22 -14 -40C14 -46 46 -48 72 -46Z" fill="${hr}"/></g>`;
+  return { back: leg(q.knee2, f2, 'var(--skin2)', 'var(--frame2)', 'var(--ground)'),
+    front: limb(s, at(s, head, .7), 50, 38, K) + `<path d="${torso}" fill="${J}"/>` + face + leg(q.knee, f, K, 'var(--frame)', 'var(--frame2)')
+      + limb(q.elbow, q.hand, 31, 20, K) + limb(s, q.elbow, 42, 31, K) + limb(s, mid, 45, 38, J) + `<circle cx="${n(q.hand.x)}" cy="${n(-q.hand.y)}" r="27" fill="${K}"/>`, f };
 }
 // Kirsche als kleines Markenzeichen, s = Höhe
-export function cherry(x, y, s, stem = 'var(--frame)', leaf = 'var(--ok)', rim = 'none') {
-  return `<g transform="translate(${n(x - s / 2)} ${n(y - s / 2)}) scale(${n(s) / 24})" aria-hidden="true"><path d="M7 16C8 10 11 5 16 2.500C16 8 17 12 18 15" fill="none" stroke="${stem}" stroke-width="1.800" stroke-linecap="round"/><path d="M15.500 3C11 .5 6.500 1.500 4.500 5C9 6.500 13 5.800 15.500 3Z" fill="${leaf}"/><circle cx="6.500" cy="18" r="5" fill="var(--red)" stroke="${rim}" stroke-width="1"/><circle cx="17.500" cy="17.500" r="5" fill="var(--red)" stroke="${rim}" stroke-width="1"/></g>`;
+export function cherry(x, y, s, stem = 'var(--frame)', leaf = 'var(--ok)') {
+  return `<g transform="translate(${n(x - s / 2)} ${n(y - s / 2)}) scale(${n(s) / 24})" aria-hidden="true"><path d="M7 16C8 10 11 5 16 2.500C16 8 17 12 18 15" fill="none" stroke="${stem}" stroke-width="1.800" stroke-linecap="round"/><path d="M15.500 3C11 .5 6.500 1.500 4.500 5C9 6.500 13 5.800 15.500 3Z" fill="${leaf}"/><circle cx="6.500" cy="18" r="5" fill="var(--red)"/><circle cx="17.500" cy="17.500" r="5" fill="var(--red)"/></g>`;
 }
 const tube = (a, b, wa, wb, c) => { const d = Math.hypot(b.x - a.x, b.y - a.y) || 1, u = { x: -(b.y - a.y) / d, y: (b.x - a.x) / d }, q = (p, w) => ({ x: p.x + u.x * w, y: p.y + u.y * w }), j = 8; // konisches Rohr
   return `<path d="${P(q(a, wa / 2 - j / 2), q(b, wb / 2 - j / 2), q(b, j / 2 - wb / 2), q(a, j / 2 - wa / 2))}Z" fill="${c}" stroke="${c}" stroke-width="${j}" stroke-linejoin="round"/>`; };
@@ -50,7 +58,7 @@ export function bike(f, s, q) {
   if (c.drop) { const r = s.barReach, d = s.barDrop, x = b.x, y = -b.y; // Lenker, Griff und Bremshebel
     g += ST(`M${n(x)} ${n(y)}H${n(x + r * .5)}Q${n(x + r + 6)} ${n(y)} ${n(x + r + 4)} ${n(y + d * .42)}Q${n(x + r)} ${n(y + d)} ${n(x + r * .3)} ${n(y + d)}H${n(x - 45)}`, 25, K) + `<path d="M${n(x + r * .4)} ${n(y - 13)}L${n(x + r + 12)} ${n(y - 20)}Q${n(x + r + 22)} ${n(y - 52)} ${n(x + r + 40)} ${n(y - 48)}Q${n(x + r + 54)} ${n(y - 38)} ${n(x + r + 42)} ${n(y + 2)}Q${n(x + r + 20)} ${n(y + 22)} ${n(x + r * .5)} ${n(y + 14)}Z" fill="${K}"/>` + ST(`M${n(x + r + 38)} ${n(y - 4)}Q${n(x + r + 48)} ${n(y + 48)} ${n(x + r + 26)} ${n(y + 92)}`, 10, K); }
   else g += tube({ x: b.x, y: b.y }, { x: b.gx, y: b.gy }, 36, 34, K) + `<circle cx="${n(b.gx)}" cy="${n(-b.gy)}" r="24" fill="${K}"/>` + ST(P({ x: b.gx + 12, y: b.gy - 8 }, { x: b.gx + 66, y: b.gy - 44 }), 11, K);
-  const m = at(dt, bb, .36); return g + cherry(m.x, -m.y, 66, 'var(--field)', 'var(--field)', 'var(--field)');
+  return g;
 }
 const crank = q => { const l = Math.hypot(q.pedal.x, q.pedal.y); return `<circle r="84" fill="none" stroke="var(--frame)" stroke-width="13"/>` + [36, 108, 180, 252, 324].map(a => ST(P({ x: 0, y: 0 }, { x: 80 * Math.cos(rad(a)), y: 80 * Math.sin(rad(a)) }), 14, 'var(--frame)')).join('') + tube(q.pedal2, q.pedal, 26, 26, 'var(--frame)') + `<circle r="26" fill="var(--frame)"/><circle r="10" fill="var(--frame2)"/>` + ST(P({ x: q.pedal.x - 44, y: q.pedal.y }, { x: q.pedal.x + 44, y: q.pedal.y }), 18, 'var(--frame)'); };
 
@@ -88,8 +96,8 @@ export function scene(svg, f, s, body, ang, hands, ghost, mm, sw) {
   const x0 = -835, x1 = Math.max(CATS[f.cat].drop ? 1000 : 1200, q.front.x + CATS[f.cat].wheel + 20), y0 = Math.max(1420, q.shoulder.y + 330), y1 = CATS[f.cat].wheel - Math.min(75, f.bbd) + 14;
   const sc = Math.max((x1 - x0) / W, (y0 + y1) / H), vw = sc * W, vh = sc * H; // mm je Pixel
   svg.setAttribute('viewBox', `${n((x0 + x1) / 2 - vw / 2)} ${n(y1 - vh)} ${n(vw)} ${n(vh)}`);
-  const r = rider(q, {}), dot = p => `<circle cx="${n(p.x)}" cy="${n(-p.y)}" r="${n(5.5 * sc)}" fill="var(--red)" stroke="var(--skin)" stroke-width="${n(1.5 * sc)}"/>`;
-  const line = ST(P(r.f.ball, r.f.an, q.knee, q.hip, q.shoulder, q.elbow, q.hand), 2.6 * sc, 'var(--red)');
+  const r = rider(q, { w: body.sex === 'w' }), dot = p => `<circle cx="${n(p.x)}" cy="${n(-p.y)}" r="${n(5.5 * sc)}" fill="var(--red)" stroke="var(--skin)" stroke-width="${n(1.5 * sc)}"/>`;
+  const pts = [r.f.ball, r.f.an, q.knee, q.hip, q.shoulder, q.elbow, q.hand], line = ST(P(...pts), 5 * sc, 'var(--skin)', 'opacity=".7"') + ST(P(r.f.ball, r.f.an, q.knee, q.hip, q.shoulder, q.elbow, q.hand), 2.6 * sc, 'var(--red)');
   const lab = (p, dx, dy, t, lv, an = 'start') => { const w = (t.length * 6.9 + 14) * sc, h = 24 * sc, x = p.x + dx * sc - (an === 'end' ? w : 0), y = -p.y + dy * sc - h / 2;
     return `<g><rect x="${n(x)}" y="${n(y)}" width="${n(w)}" height="${n(h)}" rx="${n(6 * sc)}" fill="var(--bg)"/><text x="${n(x + w / 2)}" y="${n(y + h * .72)}" font-size="${n(15 * sc)}" text-anchor="middle" fill="${['var(--ink)', 'var(--ok)', 'var(--mid)', 'var(--red)'][lv]}">${t}</text></g>`; };
   const v = id => mm.find(m => m.id === id), tx = (l, m) => l + ' ' + (m.v == null ? '–' : Math.round(m.v) + '°'), now = live(f, s, body, ang, hands), r1 = Math.round, near = (a, b) => Math.abs((a - b + 540) % 360 - 180) < 18;

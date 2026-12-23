@@ -1,7 +1,7 @@
 // Rahmen-Bibliothek. Spalten je Größe:
 // Größe, Stack, Reach, Sitzwinkel, Lenkwinkel, Steuerrohr, Oberrohr, Sitzrohr, Kettenstrebe, Radstand,
 // Tretlagerabsenkung, Vorbau, Lenkerbreite, Kurbel, Cockpit integriert (1/0), Vorbauwinkel
-// q: 'r' = Richtwert aus der Excel-Liste, 'b' = bikeinsights.com; typ: Vorbau/Lenker sind typische Werte
+// q: 'r' = Richtwert aus der Excel-Liste, 'b' = bikeinsights.com, 's' = Quelle steht in src; typ: Vorbau/Lenker sind typische Werte
 export const MODELS = [
  {"cat": "road", "brand": "Cube", "model": "Cube Agree C:62 Pro (2027)", "sub": "Endurance", "q": "b", "sizes":[
   ["47", 513, 376, 74.6, 71, 112, 517, 410, 412, 986, 73, 90, 380, 170, 1, -10],
@@ -189,6 +189,26 @@ export const MODELS = [
   ["M", 610, 424, 73.8, 69, 98, 600, 420, 424, 1102, 63, 80, 740, 175, 0, -6],
   ["L", 622, 446, 73.8, 69, 111, 625, 470, 424, 1128, 63, 80, 740, 175, 0, -6],
   ["XL", 639, 466, 73.8, 69, 129, 650, 515, 424, 1155, 63, 90, 740, 175, 0, -6]]},
+ {"cat": "xc", "brand": "Rose", "model": "Rose Thrill Hill (2020–2024)", "sub": "XC Fully", "q": "s", "src": "mtb-news.de und bikeinsights.com", "typ": 1, "sizes":[
+  ["S", 593, 410, 74.5, 69.5, 100, 574, 422, 439, 1109, 42, 70, 740, 170, 0, -6],
+  ["M", 593, 430, 74.5, 69.5, 100, 594, 450, 439, 1129, 42, 75, 740, 175, 0, -6],
+  ["L", 602, 458, 74.5, 69.5, 110, 625, 480, 439, 1161, 42, 80, 740, 175, 0, -6],
+  ["XL", 611, 480, 74.5, 69.5, 120, 650, 510, 439, 1187, 42, 90, 740, 175, 0, -6]]},
+ {"cat": "xc", "brand": "Rose", "model": "Rose Thrill Hill Trail (ab 2020)", "sub": "XC Fully, Gabel 120 mm", "q": "s", "src": "mtb-news.de", "typ": 1, "sizes":[
+  ["S", 602, 396, 73.2, 68.2, 100, 579, 422, 440, 1111, 32, 60, 760, 170, 0, -6],
+  ["M", 602, 416, 73.2, 68.2, 100, 599, 450, 440, 1131, 32, 60, 760, 175, 0, -6],
+  ["L", 611, 445, 73.2, 68.2, 110, 630, 480, 440, 1163, 32, 70, 760, 175, 0, -6],
+  ["XL", 621, 467, 73.2, 68.2, 120, 655, 510, 440, 1189, 32, 70, 760, 175, 0, -6]]},
+ {"cat": "xc", "brand": "Cube", "model": "Cube AMS 100 C:68 SL/SLT (2020–2021)", "sub": "XC Fully 100 mm", "q": "s", "src": "vitalmtb.com", "typ": 1, "sizes":[
+  ["S / 16\"", 590, 405, 74.5, 70, 97, 565, 370, 443, 1099, 42, 70, 740, 170, 0, -6],
+  ["M / 18\"", 600, 427, 74.5, 70, 107, 590, 420, 443, 1125, 42, 80, 740, 175, 0, -6],
+  ["L / 20\"", 609, 447, 74.5, 70, 117, 613, 470, 443, 1149, 42, 80, 740, 175, 0, -6],
+  ["XL / 22\"", 618, 467, 74.5, 70, 127, 636, 520, 443, 1172, 42, 90, 740, 175, 0, -6]]},
+ {"cat": "xc", "brand": "Cube", "model": "Cube AMS 100 C:68 TM (2020–2021), Race (2021)", "sub": "XC Fully, flacherer Lenkwinkel", "q": "s", "src": "vitalmtb.com", "typ": 1, "sizes":[
+  ["S / 16\"", 599, 391, 73.2, 68.7, 97, 569, 370, 443, 1109, 32, 70, 750, 170, 0, -6],
+  ["M / 18\"", 609, 414, 73.2, 68.7, 107, 594, 420, 443, 1134, 32, 80, 750, 175, 0, -6],
+  ["L / 20\"", 618, 434, 73.2, 68.7, 117, 617, 470, 443, 1158, 32, 80, 750, 175, 0, -6],
+  ["XL / 22\"", 628, 454, 73.2, 68.7, 127, 640, 520, 443, 1181, 32, 90, 750, 175, 0, -6]]},
  {"cat": "trail", "brand": "Trek", "model": "Trek Fuel EX Gen 7 (2026)", "sub": "Trail 150/145 mm", "q": "b", "typ": 1, "sizes":[
   ["S", 610, 431, 78.7, 64.6, 95, 548, 370, 437, 1187, 34, 45, 780, 170, 0, 0],
   ["M", 624, 460, 78.3, 64.5, 110, 583, 400, 437, 1225, 35, 45, 780, 170, 0, 0],

@@ -62,7 +62,7 @@ export function target(b, cat) {
 }
 
 const KEYS = ['size', 'stack', 'reach', 'sta', 'hta', 'ht', 'ett', 'st', 'cs', 'wb', 'bbd', 'stem', 'width', 'crank', 'integrated', 'stemAngle'];
-export const toFrame = (m, row) => { const f = { cat: m.cat, brand: m.brand, model: m.model, sub: m.sub, q: m.q, typ: m.typ }; KEYS.forEach((k, i) => f[k] = row[i]); return f; };
+export const toFrame = (m, row) => { const f = { cat: m.cat, brand: m.brand, model: m.model, sub: m.sub, q: m.q, src: m.src, typ: m.typ }; KEYS.forEach((k, i) => f[k] = row[i]); return f; };
 
 // Welcher Vorbau / Spacer erreicht (X,Y)?
 function solve(f, X, Y, va) {

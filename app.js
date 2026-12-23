@@ -103,8 +103,9 @@ export function update(persist = true) {
     ...(F.CATS[S.cat].drop ? [['Lenkerbreite nach Schulterbreite', F.target(S.body, S.cat).width + ' mm']] : [['Lenker-Rise', s.rise + ' mm']]), ['Kurbellänge', de(s.crank) + ' mm'], ['Sattelstützen-Auszug, ungefähr', r0(P.post) + ' mm']];
   $('sheet').innerHTML = sheet.map(([a, b]) => `<div><dt>${a}</dt><dd>${b}</dd></div>`).join('');
   const own = S.own.some(m => m.model === S.model);
-  $('src').textContent = own ? 'Eigener Rahmen.' : f.q === 'r' ? 'Rahmenmaße: Richtwert aus deiner Excel-Liste. Vor einem Kauf beim Hersteller prüfen.' : 'Rahmenmaße laut bikeinsights.com.' + (f.typ ? ' Vorbau und Lenker sind typische Werte für diese Größe.' : '');
+  $('src').textContent = own ? 'Eigener Rahmen.' : f.q === 'r' ? 'Rahmenmaße: Richtwert aus deiner Excel-Liste. Vor einem Kauf beim Hersteller prüfen.' : `Rahmenmaße laut ${f.src || 'bikeinsights.com'}.` + (f.typ ? ' Vorbau und Lenker sind typische Werte für diese Größe.' : '');
   $('owndel').hidden = !own; $('geonote').textContent = Object.keys(S.geo).length ? 'Du hast den Rahmen verändert. „Serie“ stellt die Originalwerte wieder her.' : 'Probier aus, wie Stack, Reach und Winkel deine Haltung verändern, oder trag dein eigenes Rad ein.';
+  opts($('fstyle'), F.STYLES.map((x, i) => [i, x]), S.body.style); const fix = S.body.dropMan != null ? 'Es gilt deine eigene Überhöhung aus „Körper“' : F.target(S.body, S.cat).ref ? 'Es gilt die Position von deinem jetzigen Rad aus „Körper“' : ''; $('fstyle').disabled = !!fix; $('fstylen').textContent = fix ? fix + '.' : `Ziel: Sattel ${F.target(S.body, S.cat).drop} mm über dem Griff`.replace(/Sattel -(\d+) mm über/, 'Sattel $1 mm unter').replace('Sattel 0 mm über dem', 'Sattel auf Höhe vom');
   $('hands').hidden = !F.CATS[S.cat].drop; $('hands').textContent = S.hands === 'drops' ? 'Zum Griff' : 'Unterlenker'; $('mark').setAttribute('aria-pressed', !!ghost); $('mark').textContent = ghost ? 'Vergleich aus' : 'Vorher merken';
   if (persist) save();
 }
@@ -116,6 +117,7 @@ $('cat').onchange = e => { push(); const c = e.target.value, l = S.last[c], m = 
 $('model').onchange = e => { push(); const m = model(e.target.value); choose(m, best(m)[0].f.size); refresh(); toast('Größe ' + S.size + ' passt dir am besten'); };
 $('size').onchange = e => { push(); choose(model(), e.target.value, false); refresh(); };
 $('auto').onclick = () => { push(); S.setup = F.autoFit(frame(), S.body, S.setup); update(); };
+$('fstyle').onchange = e => { push(); S.body = { ...S.body, style: +e.target.value }; S.setup = F.autoFit(frame(), S.body, S.setup); update(); };
 $('reset').onclick = () => { push(); S.geo = {}; S.setup = F.defaults(base(), S.body); update(); toast('Serienausstattung geladen'); };
 $('undo').onclick = () => { const o = undo.pop(); if (o) Object.assign(S, JSON.parse(o)); $('undo').disabled = !undo.length; refresh(); };
 $('mark').onclick = () => { ghost = ghost ? null : structuredClone({ f: frame(), s: S.setup, body: S.body }); update(false); };

@@ -1,5 +1,5 @@
 // Offline-Speicher. Bei jeder Änderung die Versionsnummer erhöhen.
-const C = 'bikefit-5';
+const C = 'bikefit-6';
 // Die Posenerkennung (19 MB) liegt getrennt und bleibt bei Updates erhalten. Nur erhöhen, wenn sich diese Dateien ändern (auch in offline.js).
 const M = 'bikefit-modell-1', MODEL = /\/(pose_full\.task|vision_wasm_(nosimd_)?internal\.(js|wasm))$/;
 const F = ["./", "app.css", "app.js", "barlow-latin-400-normal.woff2", "barlow-latin-500-normal.woff2", "barlow-latin-600-normal.woff2", "barlow-semi-condensed-latin-500-normal.woff2", "barlow-semi-condensed-latin-600-normal.woff2", "barlow-semi-condensed-latin-700-normal.woff2", "compat.js", "data.js", "draw.js", "fit.js", "icon-1024.png", "icon-180.png", "icon-192.png", "icon-512.png", "index.html", "manifest.webmanifest", "offline.js", "pose.js", "scan.js", "video.js", "vision_bundle.js"];

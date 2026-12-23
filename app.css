@@ -71,3 +71,4 @@ summary .bad,summary .okay{margin-left:auto;font:600 15px Barlow,system-ui,sans-
 .tr .lo,.tr .hi{top:4px;height:36px;width:6px;border:solid var(--ink);border-width:2px 0 2px 2px}.tr .hi{margin-left:-6px;border-width:2px 2px 2px 0}
 .s.best output{color:var(--ok)}
 .legend{display:flex;gap:20px;margin-bottom:4px}.legend span{display:flex;align-items:center;gap:8px}.legend i{display:block;height:20px}.legend .k1{width:3px;border-radius:2px;background:var(--ok)}.legend .k2{width:22px;border:solid var(--ink);border-width:0 2px;background:var(--field)}
+.fs{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 14px;align-items:center;font-weight:500}.fs small{grid-column:2;font-weight:400}
