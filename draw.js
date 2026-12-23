@@ -99,7 +99,7 @@ export function scene(svg, f, s, body, ang, hands, ghost, mm, sw) {
   svg.setAttribute('viewBox', `${n((x0 + x1) / 2 - vw / 2)} ${n(y1 - vh)} ${n(vw)} ${n(vh)}`);
   const r = rider(q, { w: body.sex === 'w' }), dot = p => `<circle cx="${n(p.x)}" cy="${n(-p.y)}" r="${n(5.5 * sc)}" fill="var(--red)" stroke="var(--skin)" stroke-width="${n(1.5 * sc)}"/>`;
   const pts = [r.f.ball, r.f.an, q.knee, q.hip, q.shoulder, q.elbow, q.hand], line = ST(P(...pts), 5 * sc, 'var(--skin)', 'opacity=".7"') + ST(P(r.f.ball, r.f.an, q.knee, q.hip, q.shoulder, q.elbow, q.hand), 2.6 * sc, 'var(--red)');
-  const lab = (p, dx, dy, t, lv, an = 'start') => { const w = (t.length * 6.9 + 14) * sc, h = 24 * sc, x = p.x + dx * sc - (an === 'end' ? w : 0), y = -p.y + dy * sc - h / 2;
+  const lab = (p, dx, dy, t, lv, an = 'start') => { const w = (t.length * 6.9 + 14) * sc, h = 24 * sc, mid = (x0 + x1) / 2, room = vw / 2 - 4 * sc, x = Math.max(mid - room, Math.min(mid + room - w, p.x + dx * sc - (an === 'end' ? w : 0))), y = -p.y + dy * sc - h / 2;
     return `<g><rect x="${n(x)}" y="${n(y)}" width="${n(w)}" height="${n(h)}" rx="${n(6 * sc)}" fill="var(--bg)"/><text x="${n(x + w / 2)}" y="${n(y + h * .72)}" font-size="${n(15 * sc)}" text-anchor="middle" fill="${['var(--ink)', 'var(--ok)', 'var(--mid)', 'var(--red)'][lv]}">${t}</text></g>`; };
   const v = id => mm.find(m => m.id === id), tx = (l, m) => l + ' ' + (m.v == null ? '–' : Math.round(m.v) + '°'), now = live(f, s, body, ang, hands), r1 = Math.round, near = (a, b) => Math.abs((a - b + 540) % 360 - 180) < 18;
   const k = v('knee'), hc = v('hipc'), to = hands === 'drops' ? v('torsoD') : v('torso'), sh = v('shoulder');

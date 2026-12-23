@@ -13,7 +13,15 @@ const de = v => String(Math.round(v * 10) / 10).replace('.', ',').replace('-', '
 const fresh = () => ({ v: 1, at: 0, view: 'body', body: structuredClone(F.BODY0), cat: 'road', model: 'Cube Agree C:62 Pro (2027)', size: '60', geo: {}, setup: null, hands: 'grip', own: [], hist: [], last: {} });
 let S = fresh(), ghost = null, ang = 100, raf = 0, undo = [];
 const KEY = 'bikefit-v1';
-const load = o => { if (o?.v === 1) S = { ...fresh(), ...o, body: { ...F.BODY0, ...o.body } }; };
+// Erlaubte Bereiche in mm für das jetzige Rad und die eigene Überhöhung. Zentimeter werden umgerechnet, wo sie eindeutig sind.
+const LIM = { sh: [450, 1000], nose: [50, 400], reach: [350, 950], drop: [-150, 250] };
+const fitIn = (v, [lo, hi]) => v == null ? null : v >= lo && v <= hi ? v : lo > 0 && v * 10 >= lo && v * 10 <= hi ? Math.round(v * 10) : undefined; // undefined = unmöglich
+let refit = false;
+const load = o => {
+  if (o?.v !== 1) return; S = { ...fresh(), ...o, body: { ...F.BODY0, ...o.body } }; const b = S.body, ref = { ...F.BODY0.ref, ...b.ref }; // früher gespeicherte unmögliche Werte reparieren
+  for (const k in LIM) { const v = fitIn(ref[k], LIM[k]) ?? null; if (v !== ref[k]) { ref[k] = v; refit = true; } } b.ref = ref;
+  if (b.dropMan != null && fitIn(b.dropMan, LIM.drop) === undefined) { b.dropMan = null; refit = true; }
+};
 try { load(JSON.parse(localStorage.getItem(KEY))); } catch { }
 let remote = null, tm = 0;
 export function save() {
@@ -35,7 +43,8 @@ const all = () => [...MODELS, ...S.own], model = (n = S.model) => all().find(m =
 const base = () => { const m = model(); return F.toFrame(m, m.sizes.find(r => r[0] === S.size) || m.sizes[m.sizes.length >> 1]); };
 const frame = () => ({ ...base(), ...S.geo });
 function best(m) { const t = F.target(S.body, m.cat); return m.sizes.map(r => { const f = F.toFrame(m, r); return { f, ...F.score(f, t) }; }).sort((a, b) => a.score - b.score); }
-const push = () => { undo.push(JSON.stringify({ cat: S.cat, model: S.model, size: S.size, geo: S.geo, setup: S.setup, body: S.body })); if (undo.length > 40) undo.shift(); $('undo').disabled = false; };
+const snap = () => JSON.stringify({ cat: S.cat, model: S.model, size: S.size, geo: S.geo, setup: S.setup, body: S.body });
+const push = () => { undo.push(snap()); if (undo.length > 40) undo.shift(); $('undo').disabled = false; };
 function choose(m, size, auto = true) { S.cat = m.cat; S.model = m.model; S.size = size; S.geo = {}; const f = base(); S.setup = F.defaults(f, S.body); if (auto) S.setup = F.autoFit(f, S.body, S.setup); S.last[S.cat] = [S.model, S.size]; }
 const opts = (e, a, v) => { e.innerHTML = a.map(([k, t]) => `<option value="${esc(k)}">${esc(t)}</option>`).join(''); e.value = v; };
 const groups = (e, cat, v) => { const b = {}; all().filter(m => m.cat === cat).forEach(m => (b[m.brand] ??= []).push(m)); e.innerHTML = Object.keys(b).map(k => `<optgroup label="${esc(k)}">${b[k].map(m => `<option value="${esc(m.model)}">${esc(m.model)}</option>`).join('')}</optgroup>`).join(''); e.value = v; };
@@ -47,7 +56,7 @@ function slider(box, id, label, unit, min, max, step, get, set) {
   const d = document.createElement('div'); d.className = 's';
   d.innerHTML = `<label for="r-${id}">${label}</label><output for="r-${id}"></output><small id="h-${id}" hidden></small><div><button aria-label="${label} verringern">−</button><span class="tr"><em class="ok" hidden></em><em class="lo" hidden></em><em class="hi" hidden></em><em class="op" hidden></em><input type="range" id="r-${id}" min="${min}" max="${max}" step="${step}"></span><button aria-label="${label} erhöhen">+</button></div>`;
   const i = d.querySelector('input'), [a, b] = d.querySelectorAll('button'), put = v => { set(Math.min(+i.max, Math.max(+i.min, Math.round(v / step) * step))); soon(); };
-  i.addEventListener('pointerdown', push); i.addEventListener('keydown', push); i.oninput = () => put(+i.value); a.onclick = () => { push(); put(get() - step); }; b.onclick = () => { push(); put(get() + step); };
+  i.addEventListener('pointerdown', push); i.addEventListener('keydown', e => { if (/^(Arrow|Page|Home|End)/.test(e.key)) push(); }); i.oninput = () => put(+i.value); a.onclick = () => { push(); put(get() - step); }; b.onclick = () => { push(); put(get() + step); };
   box.append(d); slot[id] = { i, o: d.querySelector('output'), get, unit, d };
 }
 const sset = k => v => { S.setup[k] = v; }, gset = k => v => { S.geo[k] = v; if (base()[k] === v) delete S.geo[k]; };
@@ -120,7 +129,7 @@ $('size').onchange = e => { push(); choose(model(), e.target.value, false); refr
 $('auto').onclick = () => { push(); S.setup = F.autoFit(frame(), S.body, S.setup); update(); };
 $('fstyle').onchange = e => { push(); S.body = { ...S.body, style: +e.target.value }; S.setup = F.autoFit(frame(), S.body, S.setup); update(); };
 $('reset').onclick = () => { push(); S.geo = {}; S.setup = F.defaults(base(), S.body); update(); toast('Serienausstattung geladen'); };
-$('undo').onclick = () => { const o = undo.pop(); if (o) Object.assign(S, JSON.parse(o)); $('undo').disabled = !undo.length; refresh(); };
+$('undo').onclick = () => { const now = snap(); let o = undo.pop(); while (o === now) o = undo.pop(); /* Schritte ohne Änderung überspringen */ if (o) Object.assign(S, JSON.parse(o)); $('undo').disabled = !undo.length; refresh(); };
 $('mark').onclick = () => { ghost = ghost ? null : structuredClone({ f: frame(), s: S.setup, body: S.body }); update(false); };
 $('hands').onclick = () => { S.hands = S.hands === 'drops' ? 'grip' : 'drops'; update(); };
 function stop() { cancelAnimationFrame(raf); raf = 0; $('play').textContent = 'Treten'; $('play').setAttribute('aria-pressed', false); }
@@ -156,10 +165,10 @@ function bodyForm() {
   document.querySelectorAll('#sex button').forEach(b => b.setAttribute('aria-pressed', b.dataset.s === (S.body.sex || 'm'))); $('bundo').hidden = !S.prev; $('shMode').value = S.body.shMode || 'knee';
   $('b-height0').innerHTML = `<div class="field"><label for="b-height">Körpergröße</label><span class="unit"><input id="b-height" inputmode="decimal" autocomplete="off" value="${S.body.height}"><em>mm</em></span><small>Barfuß gemessen. Zentimeter gehen auch.</small></div>`;
   $('bform').innerHTML = BF.slice(1).map(([k, l, h], i) => `<div class="field"><label for="b-${k}">${i + 2}. ${l}${SRC[S.body.src?.[k]] ? ` <i class="src">${SRC[S.body.src[k]]}</i>` : ''}</label><span class="unit"><input id="b-${k}" inputmode="decimal" autocomplete="off" value="${S.body[k] ?? ''}"><em>mm</em></span><small id="c-${k}"></small><small>${h}</small></div>`).join('');
-  $('rform').innerHTML = RF.map(([k, l]) => `<div class="field"><label for="x-${k}">${l}</label><span class="unit"><input id="x-${k}" inputmode="${k === 'drop' ? 'text' : 'decimal'}" value="${S.body.ref[k] ?? ''}"><em>mm</em></span></div>`).join('');
+  $('rform').innerHTML = RF.map(([k, l]) => `<div class="field"><label for="x-${k}">${l}</label><span class="unit"><input id="x-${k}" inputmode="${k === 'drop' ? 'text' : 'decimal'}" value="${S.body.ref[k] ?? ''}"><em>mm</em></span><small>${k === 'drop' ? 'Bitte in Millimetern, zum Beispiel 60 für 6 cm.' : 'Zentimeter gehen auch.'}</small></div>`).join('');
   opts($('style'), F.STYLES.map((s, i) => [i, s]), S.body.style); $('dropMan').value = S.body.dropMan ?? ''; $('refon').checked = !!S.body.ref.on;
   BF.forEach(([k, l, h, lo, hi]) => { $('b-' + k).onchange = e => { let v = num(e.target.value); if (v && v < lo / 5) v *= 10; if (v == null || v < lo || v > hi) { e.target.value = S.body[k]; return toast(`${l}: bitte ${lo} bis ${hi} mm`); } e.target.value = S.body[k] = v; if (k === 'height') follow(); else { S.body.src = { ...S.body.src, [k]: 'hand' }; e.target.closest('.field').querySelector('.src')?.remove(); } bodyChanged(); }; });
-  RF.forEach(([k]) => { $('x-' + k).onchange = e => { S.body.ref = { ...S.body.ref, [k]: num(e.target.value) }; bodyChanged(); }; }); check();
+  RF.forEach(([k]) => { $('x-' + k).onchange = e => { const v = fitIn(num(e.target.value), LIM[k]); if (v === undefined) { e.target.value = S.body.ref[k] ?? ''; return toast(`Bitte ${LIM[k].join(' bis ').replace('-', '−')} mm eingeben`); } e.target.value = v ?? ''; S.body.ref = { ...S.body.ref, [k]: v }; bodyChanged(); }; }); check();
 }
 function check() {
   const c = F.checks(S.body); for (const k in c) { const e = $('c-' + k); e.className = c[k].ok ? '' : 'bad'; e.textContent = c[k].ok ? `Plausibel, üblich bei deiner Größe: ${c[k].ref} mm` : `Bitte nachmessen: ${c[k].msg || `üblich wären etwa ${c[k].ref} mm`}`; }
@@ -174,7 +183,7 @@ $('sex').onclick = e => { const b = e.target.closest('button'); if (!b) return; 
 $('est').onclick = () => applyBody(F.estimate(S.body.height, S.body.sex || 'm'), 'est');
 $('bundo').onclick = () => { if (S.prev) { S.body = S.prev; S.prev = null; bodyForm(); bodyChanged(); toast('Vorherige Maße sind zurück'); } };
 $('shMode').onchange = e => { S.body.shMode = e.target.value; bodyChanged(); };
-$('style').onchange = e => { S.body.style = +e.target.value; bodyChanged(); }; $('dropMan').onchange = e => { S.body.dropMan = num(e.target.value); bodyChanged(); };
+$('style').onchange = e => { S.body.style = +e.target.value; bodyChanged(); }; $('dropMan').onchange = e => { const v = fitIn(num(e.target.value), LIM.drop); if (v === undefined) { e.target.value = S.body.dropMan ?? ''; return toast(`Überhöhung: bitte ${LIM.drop.join(' bis ').replace('-', '−')} mm`); } S.body.dropMan = v; bodyChanged(); };
 $('refon').onchange = e => { S.body.ref = { ...S.body.ref, on: e.target.checked }; bodyChanged(); if (e.target.checked && !F.target(S.body, S.cat).ref) toast('Bitte Sattelhöhe, Lenkerabstand und Überhöhung ausfüllen'); };
 $('bdefault').onclick = () => { S.prev = structuredClone(S.body); S.body = structuredClone(F.BODY0); bodyForm(); bodyChanged(); toast('Startwerte geladen'); };
 function figure() {
@@ -191,7 +200,7 @@ document.querySelectorAll('[data-go]').forEach(b => { b.onclick = () => show(b.d
 const video = initVideo({ get S() { return S; }, F, frame, save, toast, metricRow, applySaddle: d => { push(); S.setup.sh = Math.round(S.setup.sh + d); show('fit'); update(); toast('Sattelhöhe übernommen'); } });
 initScan({ get S() { return S; }, F, apply: applyBody });
 $('moves').innerHTML = [['front', 'Gerade stehen, Arme locker'], ['tee', 'Arme waagerecht zur Seite'], ['side', 'Zur Seite drehen'], ['bend', 'Mit geraden Beinen vorbeugen']].map(([k, t]) => `<li data-k="${k}">${moveArt(k)}<span>${t}</span></li>`).join('');
-function boot() { if (!S.setup) choose(model(), S.size); if (!all().some(m => m.model === S.model)) { const m = MODELS.find(x => x.cat === S.cat); choose(m, best(m)[0].f.size); } selects(); buildSliders(); video.history(); const at = S.at; let v = 'body'; try { v = sessionStorage.getItem('bikefit-view') || v; } catch { } show(v); // Start immer bei Körper, nach einem Neuladen am selben Ort
+function boot() { if (!S.setup) choose(model(), S.size); if (!all().some(m => m.model === S.model)) { const m = MODELS.find(x => x.cat === S.cat); choose(m, best(m)[0].f.size); } if (refit) { refit = false; S.setup = F.autoFit(frame(), S.body, F.defaults(frame(), S.body)); } selects(); buildSliders(); video.history(); const at = S.at; let v = 'body'; try { v = sessionStorage.getItem('bikefit-view') || v; } catch { } show(v); // Start immer bei Körper, nach einem Neuladen am selben Ort
   S.at = at; }
 setupArt($('setupart')); boot();
 let free; const opened = new Promise(r => { free = r; }); initLock(() => { show(S.view); free(); });
