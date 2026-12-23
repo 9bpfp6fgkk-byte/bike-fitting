@@ -1,0 +1,5 @@
+// Offline-Speicher. Bei Änderungen die Versionsnummer erhöhen.
+const C='bikefit-3',F=["./", "app.css", "app.js", "barlow-latin-400-normal.woff2", "barlow-latin-500-normal.woff2", "barlow-latin-600-normal.woff2", "barlow-semi-condensed-latin-500-normal.woff2", "barlow-semi-condensed-latin-600-normal.woff2", "barlow-semi-condensed-latin-700-normal.woff2", "data.js", "draw.js", "fit.js", "icon-1024.png", "icon-180.png", "icon-192.png", "icon-512.png", "index.html", "manifest.webmanifest", "pose.js", "scan.js", "video.js", "vision_bundle.js"];
+self.addEventListener('install',e=>e.waitUntil(caches.open(C).then(c=>c.addAll(F)).then(()=>self.skipWaiting())));
+self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==C).map(x=>caches.delete(x)))).then(()=>self.clients.claim())));
+self.addEventListener('fetch',e=>{if(e.request.method!=='GET'||!e.request.url.startsWith(self.registration.scope))return;e.respondWith(caches.match(e.request).then(r=>r||fetch(e.request).then(n=>{if(n.ok){const c=n.clone();caches.open(C).then(k=>k.put(e.request,c))}return n})))});
